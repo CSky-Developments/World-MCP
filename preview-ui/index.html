@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>World-MCP v2 Studio | 1024×1024 LOD &amp; Honest Blockstate Preview</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b1019;
+      --card: #121a27;
+      --surface: #192334;
+      --border: #263449;
+      --fg: #e7eef8;
+      --muted: #8ea0b8;
+      --accent: #2dd4bf;
+      --accent-fg: #06211e;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.4 var(--sans); overflow: hidden; }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--card);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-weight: 800; }
+    h1 { margin: 0; font-size: 14px; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 11px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); font-family: var(--mono); font-size: 11px; color: var(--muted);
+    }
+    .pill.pass { color: var(--ok); border-color: rgba(74,222,128,.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(251,191,36,.4); }
+    .pill.fail { color: var(--bad); border-color: rgba(248,113,113,.4); }
+
+    main { flex: 1; display: grid; grid-template-columns: 268px minmax(0,1fr) 330px; min-height: 0; }
+    @media (max-width: 1060px) {
+      html, body { overflow: auto; }
+      .shell { height: auto; min-height: 100vh; }
+      main { grid-template-columns: 1fr; }
+      .stage { min-height: 440px; }
+    }
+    aside { background: var(--card); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    aside.right { border-right: 0; border-left: 1px solid var(--border); }
+    h2 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      width: 100%; padding: 8px 10px; margin-bottom: 5px;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--fg); cursor: pointer; text-align: left; font-size: 12px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active { border-color: var(--accent); background: rgba(45,212,191,.13); color: var(--accent); font-weight: 600; }
+    .btn .meta { color: var(--muted); font-family: var(--mono); font-size: 10px; }
+
+    .minimap-wrap { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #0a0f18; cursor: crosshair; }
+    .minimap-wrap img { display: block; width: 100%; image-rendering: pixelated; }
+    .mm-pin {
+      position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+      border-radius: 50%; border: 1.5px solid #0b1019; pointer-events: none;
+    }
+
+    .stage { position: relative; background: #0e1624; min-height: 0; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .hud-top, .hud-bot {
+      position: absolute; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .hud-top { top: 12px; }
+    .hud-bot { bottom: 12px; }
+    .hud-chip {
+      pointer-events: auto; background: rgba(12,17,27,.84); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 10px; font-family: var(--mono); font-size: 11px; color: var(--fg); backdrop-filter: blur(6px);
+    }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .ctrl-row label { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .kv { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(38,52,73,.55); padding: 4px 0; font-size: 12px; }
+    .kv span:last-child { font-family: var(--mono); color: var(--fg); }
+    .issue { border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: 6px; padding: 8px; margin-bottom: 7px; background: var(--surface); }
+    .issue.P0 { border-left-color: var(--bad); }
+    .issue.P2 { border-left-color: var(--muted); }
+    .issue strong { font-family: var(--mono); font-size: 11px; }
+    .issue p { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+    .toggle-row { display: flex; gap: 6px; }
+    .toggle-row .btn { justify-content: center; margin-bottom: 0; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+    .tabs .btn { justify-content: center; padding: 6px; margin-bottom: 0; font-size: 11px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="dot">W</div>
+        <div>
+          <h1>World-MCP v2 Studio</h1>
+          <div class="sub" id="world-subtitle">Loading 1024×1024 world bundle...</div>
+        </div>
+      </div>
+      <div class="badges">
+        <a href="./bluemap_koth/web/" style="text-decoration:none" class="pill pass">Live BlueMap 3D: KOTH Arena ↗</a>
+        <a href="./bluemap_spawn_v4/web/" style="text-decoration:none" class="pill pass">Suncrest SMP Spawn ↗</a>
+        <a href="./bluemap_smp_complete/web/" style="text-decoration:none" class="pill">Combined Ref ↗</a>
+        <a href="./bluemap_spawn_v2/web/" style="text-decoration:none" class="pill">SMP v2 ↗</a>
+        <a href="./bluemap_spawn/web/" style="text-decoration:none" class="pill">SMP v1 ↗</a>
+        <a href="./bluemap_build/web/" style="text-decoration:none" class="pill">1024×1024 ↗</a>
+        <span class="pill" id="badge-version">MC 26.3</span>
+        <span class="pill" id="badge-ram">— MB sparse</span>
+        <span class="pill" id="badge-lint">Lint: —</span>
+      </div>
+    </header>
+
+    <main>
+      <aside>
+        <div>
+          <h2>World Views &amp; Zones</h2>
+          <div id="zone-buttons"></div>
+        </div>
+
+        <div>
+          <h2>1024×1024 Top-Down Minimap</h2>
+          <div class="minimap-wrap" id="minimap-wrap" title="Click a marker region to jump to its 1:1 zone">
+            <img id="minimap-img" alt="1024x1024 World Minimap" />
+          </div>
+          <div class="sub" style="margin-top:4px">Click near a district pin to inspect at 1:1 blockstate detail.</div>
+        </div>
+
+        <div>
+          <h2>View Controls</h2>
+          <div class="ctrl-row">
+            <label><span>Y-Slice Ceiling</span><span id="lbl-yslice">MAX</span></label>
+            <input type="range" id="rng-yslice" min="1" max="100" value="100" />
+          </div>
+          <div class="toggle-row">
+            <button type="button" class="btn active" id="btn-markers">Markers ON</button>
+            <button type="button" class="btn" id="btn-reset">Reset Cam</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <canvas id="gl-canvas"></canvas>
+        <div class="hud-top">
+          <div class="hud-chip" id="hud-zone">Overview</div>
+          <div class="hud-chip" id="hud-stats">Drag: orbit · Right-drag/Shift: pan · Wheel: zoom</div>
+        </div>
+        <div class="hud-bot">
+          <div class="hud-chip" id="hud-coords">—</div>
+          <div class="hud-chip" id="hud-perf">idle (0% GPU burn)</div>
+        </div>
+      </section>
+
+      <aside class="right">
+        <div class="tabs">
+          <button type="button" class="btn active" data-tab="qa">Honest QA</button>
+          <button type="button" class="btn" data-tab="meta">World Stats</button>
+          <button type="button" class="btn" data-tab="markers">Markers</button>
+        </div>
+
+        <div id="pane-qa" class="tab-pane active">
+          <h2>Real Linter Report</h2>
+          <div id="lint-summary"></div>
+          <h2 style="margin-top:12px">Issues</h2>
+          <div id="lint-issues"></div>
+        </div>
+
+        <div id="pane-meta" class="tab-pane">
+          <h2>Sparse 16³ World Metrics</h2>
+          <div id="world-metrics"></div>
+          <h2 style="margin-top:12px">Verified MCP Tools</h2>
+          <div class="sub" style="font-family:var(--mono);line-height:1.65">
+            world_create · world_summary · layer_begin · layer_commit · layer_rollback · world_undo · sample_terrain · raycast · find_ground · check_clearance · check_overlaps · query_blocks · list_kits · place_marker · generate_terrain · exec_build_script · solve_blockstates · lint_world · render_views · critic_prepare_package · critic_record_verdict · export_world
+          </div>
+        </div>
+
+        <div id="pane-markers" class="tab-pane">
+          <h2>Standing-Air Gameplay Markers</h2>
+          <div id="marker-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./assets/atlas_data.js"></script>
+  <script src="./assets/world_v2_data.js"></script>
+  <script src="./studio-v2.js"></script>
+</body>
+</html>

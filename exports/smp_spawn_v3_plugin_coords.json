@@ -1,0 +1,343 @@
+{
+  "world": "suncrest_grove_smp_spawn_v3",
+  "target_version": "26.3",
+  "world_size": [
+    160,
+    128,
+    160
+  ],
+  "summary": {
+    "name": "suncrest_grove_smp_spawn_v3",
+    "target_version": "26.3",
+    "bounds": {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        159,
+        127,
+        159
+      ],
+      "size": [
+        160,
+        128,
+        160
+      ]
+    },
+    "active_bbox": [
+      0,
+      0,
+      0,
+      159,
+      92,
+      159
+    ],
+    "chunk_columns": 100,
+    "sections_16": 528,
+    "non_air_blocks": 1784463,
+    "estimated_voxel_ram_mb": 4.31,
+    "zones": 3,
+    "markers": 7,
+    "block_entities": 1,
+    "entities": 0,
+    "layers_committed": [
+      "landscape_base",
+      "main_platform",
+      "npc_area",
+      "afk_pit",
+      "landscaping_decor"
+    ]
+  },
+  "parts": {
+    "landscape": {
+      "min_y": 58,
+      "max_y": 76,
+      "blocks_written": 1777224,
+      "lake_water_y": 62
+    },
+    "platform": {
+      "bbox": [
+        62,
+        60,
+        62,
+        98,
+        82,
+        98
+      ],
+      "centerpiece_center": [
+        80,
+        67,
+        80
+      ],
+      "plaza_lamps": 8,
+      "style": "circular_heritage_tree"
+    },
+    "npc_area": {
+      "zone": "NPC_Area",
+      "npc_count": 5,
+      "terrace_tiles": 310,
+      "apron_tiles": 121,
+      "stair_tiles": 21,
+      "columns": 6,
+      "bay_lanterns": 5,
+      "bollards": 2
+    },
+    "afk_pit": {
+      "zone": "AFK_Pit",
+      "floor_tiles": 197,
+      "pond_tiles": 21,
+      "wall_columns": 144,
+      "seating_blocks": 53,
+      "lantern_niches": 5,
+      "ground_lanterns": 3,
+      "brook_tiles": 8,
+      "rim_barrier_tiles": 55
+    },
+    "decor": {
+      "trees": 23,
+      "bushes": 102,
+      "flowers": 640,
+      "boulders": 10,
+      "trail_lamps": 8,
+      "lily_pads": 18,
+      "sugar_cane": 48,
+      "pier": true,
+      "lake": true
+    },
+    "total_lamp_posts": 16,
+    "solver": {
+      "updated": 13556,
+      "dead_palette_removed": 267
+    }
+  },
+  "zones": {
+    "Main_Spawn_Platform": {
+      "name": "Main_Spawn_Platform",
+      "kind": "spawn_plaza",
+      "bbox": [
+        62,
+        60,
+        62,
+        98,
+        82,
+        98
+      ],
+      "metadata": {
+        "style": "circular_heritage_tree",
+        "radius": 18,
+        "floor_y": 66,
+        "center": [
+          80,
+          66,
+          80
+        ]
+      }
+    },
+    "NPC_Area": {
+      "name": "NPC_Area",
+      "kind": "npc",
+      "bbox": [
+        62,
+        60,
+        44,
+        98,
+        79,
+        63
+      ],
+      "metadata": {
+        "style": "curved_copper_cloister",
+        "npc_count": 5
+      }
+    },
+    "AFK_Pit": {
+      "name": "AFK_Pit",
+      "kind": "afk",
+      "bbox": [
+        39,
+        58,
+        75,
+        65,
+        74,
+        97
+      ],
+      "metadata": {
+        "style": "circular_spring_amphitheater",
+        "inner_radius": 8.0,
+        "floor_y": 62
+      }
+    }
+  },
+  "markers": {
+    "Main_Spawn": {
+      "name": "Main_Spawn",
+      "kind": "spawn",
+      "pos": [
+        80,
+        67,
+        94
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 180.0,
+      "min_clearance_radius": 2.0,
+      "metadata": {
+        "zone": "Main_Spawn_Platform"
+      }
+    },
+    "NPC_1": {
+      "name": "NPC_1",
+      "kind": "npc",
+      "pos": [
+        68,
+        69,
+        54
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -30.0,
+      "min_clearance_radius": 1.5,
+      "metadata": {
+        "bay_accent": "minecraft:cyan_terracotta",
+        "flower": "minecraft:potted_cornflower",
+        "tier": 0,
+        "style": "curved_copper_cloister"
+      }
+    },
+    "NPC_2": {
+      "name": "NPC_2",
+      "kind": "npc",
+      "pos": [
+        74,
+        69,
+        51
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -15.0,
+      "min_clearance_radius": 1.5,
+      "metadata": {
+        "bay_accent": "minecraft:light_blue_terracotta",
+        "flower": "minecraft:potted_allium",
+        "tier": 1,
+        "style": "curved_copper_cloister"
+      }
+    },
+    "NPC_3": {
+      "name": "NPC_3",
+      "kind": "npc",
+      "pos": [
+        80,
+        69,
+        50
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 1.5,
+      "metadata": {
+        "bay_accent": "minecraft:lime_terracotta",
+        "flower": "minecraft:potted_oxeye_daisy",
+        "tier": 2,
+        "style": "curved_copper_cloister"
+      }
+    },
+    "NPC_4": {
+      "name": "NPC_4",
+      "kind": "npc",
+      "pos": [
+        86,
+        69,
+        51
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 15.0,
+      "min_clearance_radius": 1.5,
+      "metadata": {
+        "bay_accent": "minecraft:orange_terracotta",
+        "flower": "minecraft:potted_poppy",
+        "tier": 1,
+        "style": "curved_copper_cloister"
+      }
+    },
+    "NPC_5": {
+      "name": "NPC_5",
+      "kind": "npc",
+      "pos": [
+        92,
+        69,
+        54
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 30.0,
+      "min_clearance_radius": 1.5,
+      "metadata": {
+        "bay_accent": "minecraft:magenta_terracotta",
+        "flower": "minecraft:potted_blue_orchid",
+        "tier": 0,
+        "style": "curved_copper_cloister"
+      }
+    },
+    "AFK_Pit": {
+      "name": "AFK_Pit",
+      "kind": "afk",
+      "pos": [
+        55,
+        63,
+        84
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": [
+        43,
+        63,
+        79,
+        57,
+        67,
+        93
+      ],
+      "facing_yaw": 60.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "pit_floor_y": 62,
+        "pool_center": [
+          50,
+          62,
+          86
+        ],
+        "entrance_pos": [
+          62,
+          67,
+          85
+        ],
+        "style": "circular_spring_amphitheater"
+      }
+    }
+  },
+  "lint": {
+    "status": "pass",
+    "score": 100,
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "total": 0
+    },
+    "cohesion_metrics": {
+      "surface_cohesion": 0.7224,
+      "checkerboard_ratio": 0.0189,
+      "architectural_relief_ratio": 0.008,
+      "non_full_surface_count": 1110,
+      "exposed_sampled": 7905
+    },
+    "issues": []
+  },
+  "roundtrip_verify": {
+    "anvil_mca": true,
+    "sponge_v3": true,
+    "litematic": true,
+    "vanilla_nbt": true
+  }
+}

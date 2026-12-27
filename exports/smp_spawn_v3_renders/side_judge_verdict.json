@@ -1,0 +1,19 @@
+{
+  "overall_score": 75,
+  "verdict": "PASS_WITH_NOTES",
+  "note": "Pre-polish verdict from Zero-Context Suncrest v3 Judge (subsequent polish pass restored blooming courtyard planters & AFK waterfall drapery, filled SW lawn dimple, added sandstone apron flank retaining walls, and slimmed all streetlamp brackets to oak_fence + weathered_cut_copper_slab).",
+  "subscores": {
+    "concept_feel": 80,
+    "main_platform": 78,
+    "npc_area": 76,
+    "afk_pit": 72,
+    "environment_landscaping": 62,
+    "technical_readiness": 88
+  },
+  "strengths": [
+    "Completely original circular sunlit sandstone/calcite/oak courtyard, curved weathered-copper NPC Cloister, circular sunken AFK Spring Amphitheater, and SE meadow lake & oak pier.",
+    "5 clearly separated raised individual NPC podiums framed by columns between bays with muted terracotta backdrops and lush trees behind windows.",
+    "Clean 15x15 inner circular AFK pit lowered 4 blocks with 2-tier curved oak seating, glowing lily-pad spring pond, waterfall brook inflow, and copper pergola entrance.",
+    "Spotless technical/plugin readiness: 0 entities, 1 barrel BlockEntity, 100/100 lint, missing=[] on both 1.21.11.jar and 26.3.jar, 4/4 SHA-256 export round-trips passing."
+  ]
+}

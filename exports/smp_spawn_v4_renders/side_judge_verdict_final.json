@@ -1,0 +1,94 @@
+{
+  "overall_score": 63,
+  "verdict": "POLISH",
+  "subscores": {
+    "concept_and_smp_fit": 76,
+    "spawn_platform_and_centerpiece": 64,
+    "npc_area_readability_and_craft": 58,
+    "afk_pit_safety_and_integration": 68,
+    "landscaping_terrain_and_water": 52,
+    "lighting_and_palette_cohesion": 65,
+    "wow_factor_and_composition": 56
+  },
+  "strengths": [
+    "Clear, welcoming private SMP layout and scale in 01_deluxe_overview_bluemap.png — not overbuilt like a minigame hub, with clean sightlines from Main_Spawn ([96, 67, 111], yaw 180) straight past the central cherry tree toward the NPC cloister.",
+    "Strong cozy entrance axis in 05_arrival_gateway_bluemap.png and 07_wagon_avenue_bluemap.png, where the dark-oak/sandstone/copper arrival gateway naturally frames the cherry blossom centerpiece behind it.",
+    "Charming lake cove vignette in 06_cove_waterfall_gazebo_bluemap.png with a cozy wooden pier gazebo, hanging lanterns, lily pads, sugarcane clusters, and a small rowboat.",
+    "Well-sized, clearly lowered AFK Pit in 04_afk_grotto_bluemap.png (inner radius 8.0, floor 4 blocks below plaza) featuring a dedicated covered entrance gatehouse, curved built-in seating, central lagoon, and reported hidden/niche lighting.",
+    "Pleasant core palette concept across all renders combining warm smooth sandstone, dark oak/spruce framing, weathered/oxidized copper roofs, stone brick paths, and soft pink cherry blossoms.",
+    "Generous NPC marker spacing in smp_spawn_v4_plugin_coords.json (~6 blocks apart across a 5-bay arc) with distinct bay terracotta accents and potted flowers assigned."
+  ],
+  "issues": [
+    {
+      "severity": "P1",
+      "area": "NPC Area camera & visual verification",
+      "screenshot": "03_npc_cloister_eyelevel_bluemap.png",
+      "description": "Despite being labeled eye-level, the camera is positioned above/behind the copper roof peak looking straight at the cupola roof and rear cliff. None of the 5 NPC bays, platforms, terracotta accents, potted flowers, or interaction clearances can be seen or verified.",
+      "suggested_fix": "Re-capture eye-level shots from the courtyard apron looking directly into the curved NPC cloister facade and inside at least two individual bays so spacing, signage, headroom, and lighting are visibly confirmed."
+    },
+    {
+      "severity": "P1",
+      "area": "Decor / procedural scatter bug",
+      "screenshot": "05_arrival_gateway_bluemap.png, 07_wagon_avenue_bluemap.png",
+      "description": "An oxeye daisy has spawned directly on top of the well's dark oak stair roof ridge (clearly visible on the lower-right well in 05 and right-side well in 07).",
+      "suggested_fix": "Exclude all non-terrain/structure block surfaces and roof footprints from the plant scatter pass, and remove the stray flower block from the well roof."
+    },
+    {
+      "severity": "P1",
+      "area": "Surrounding terrain cliffs, treeline & world edges",
+      "screenshot": "01_deluxe_overview_bluemap.png, 02_courtyard_tree_bluemap.png, 03_npc_cloister_eyelevel_bluemap.png, 04_afk_grotto_bluemap.png, 05_arrival_gateway_bluemap.png, 06_cove_waterfall_gazebo_bluemap.png, 07_wagon_avenue_bluemap.png",
+      "description": "Surrounding cliffs look artificially CNC-stepped in repetitive horizontal stone rings with almost no crags, overhangs, moss drapes, or grass/dirt blending. Identical conical spruce trees stand in an evenly spaced soldier-row along the flat upper rim. Sharp square world-edge cutoffs expose black void sky across nearly every view.",
+      "suggested_fix": "Sculpt organic vertical rock ribs, stepped ledges with dirt/moss/grass overhangs, talus boulder bases, and randomized spruce heights/groupings offset naturally along the ridge; extend outer horizon skirts or fog/backdrop terrain so black void edges never enter camera sightlines."
+    },
+    {
+      "severity": "P1",
+      "area": "Main Spawn Platform floor detailing",
+      "screenshot": "01_deluxe_overview_bluemap.png, 02_courtyard_tree_bluemap.png",
+      "description": "The ~39x39 circular plaza reads as a flat, nearly monochrome cream smooth sandstone pancake (matching architectural_relief_ratio: 0.0101 in the JSON) with four rigid straight stone-brick cross paths, tiny repetitive square planters, and a notched stepped sandstone rim wall.",
+      "suggested_fix": "Break up the sandstone disc using subtle radial bands, blended warm blocks (cut sandstone, sandstone, stripped birch, pale mossy cobble/andesite trim near stone brick), slightly recessed borders, varied custom planter/bench shapes, and smoother slab/stair transitions around the circular rim."
+    },
+    {
+      "severity": "P1",
+      "area": "Waterfall & lake shoreline integration",
+      "screenshot": "01_deluxe_overview_bluemap.png, 06_cove_waterfall_gazebo_bluemap.png, 07_wagon_avenue_bluemap.png",
+      "description": "The waterfall reads as a flat, straight 2-block-wide blue ribbon dropping down a bare vertical gray stone wall (07 far right) without splash foam, recessed cave lip, or flanking mossy boulders. The cove shoreline (06) drops abruptly in a uniform 1-block dirt/stone retaining step rather than natural sloping banks.",
+      "suggested_fix": "Carve a recessed cliff lip and rocky chute with stepped water tiers, flanking mossy cobblestone/andesite boulders, hanging vines/leaves, and cobweb/white-glass/bubble foam accents at the plunge pool; soften the cove bank with sloping gravel, sand, mud, moss, and mossy boulder edges."
+    },
+    {
+      "severity": "P2",
+      "area": "NPC cloister curved roof & cupola",
+      "screenshot": "02_courtyard_tree_bluemap.png, 03_npc_cloister_eyelevel_bluemap.png",
+      "description": "The curved oxidized/weathered copper roof shows noisy, pixelated stair stepping and scattered exposed spruce plank bits peeking through the slopes. The central cupola reads like a boxy glass cube wearing a pointy green pyramid hat plopped awkwardly onto the roof ridge.",
+      "suggested_fix": "Smooth the curved roof silhouette with cleaner continuous dark-oak fascia trim, intentional oxidized-to-weathered gradient bands rather than speckled noise, fewer exposed plank gaps, and a better-integrated cupola base with subtle overhang brackets and recessed timber framing."
+    },
+    {
+      "severity": "P2",
+      "area": "AFK Pit SW boulder & scattered lawn artifacts",
+      "screenshot": "04_afk_grotto_bluemap.png, 05_arrival_gateway_bluemap.png, 07_wagon_avenue_bluemap.png",
+      "description": "Southwest of the AFK pit (04), a thin, jagged vertical stone ridge draped in azalea leaves juts awkwardly across the grass and hugs right over the rim lip (visual clutter and potential climb-out escape cue). Across the lawns (04 left, 05 left, 07 left), hollow donut-shaped cobblestone piles, blocky flat-topped rock cubes, and isolated single moss/azalea cubes sit randomly like dropped dice.",
+      "suggested_fix": "Replace hollow/boxy rock lumps with solid, multi-block tapered mossy boulders blended into the slope with slabs/stairs and ferns; pull the SW rock ridge cleanly back from the AFK rim or raise an inner lip barrier so players cannot hop over it; cluster shrubs into organic 3-7 block drifts instead of isolated 1x1 cubes."
+    },
+    {
+      "severity": "P2",
+      "area": "AFK Pit wall palette & unverified mob-safe lighting",
+      "screenshot": "04_afk_grotto_bluemap.png",
+      "description": "The circular AFK pit walls are stark monochrome smooth sandstone with repetitive crenellated notches and a plain straight sandstone staircase lacking interior handrails/trim. BlueMap flat daylight renders cannot confirm light levels >= 1 inside recessed seating alcoves, under the entrance roof, or beneath NPC cloister eaves.",
+      "suggested_fix": "Mix sandstone, cut sandstone, stone brick accents, moss, and dark-oak wall trim into the pit walls for a warmer grotto feel; add stair-side lantern pillars or recessed trim; capture night/light-level overlay renders to prove zero mob-spawn pockets."
+    },
+    {
+      "severity": "P2",
+      "area": "Arrival road transitions, wagon & streetlamp proportions",
+      "screenshot": "05_arrival_gateway_bluemap.png, 07_wagon_avenue_bluemap.png",
+      "description": "The arrival road is mostly flat monochrome coarse dirt framed by rigid stone-brick curbs, ending abruptly at a straight horizontal cut of dirt path blocks and alternating sandstone/stone-brick zebra stripes inside the gateway. The wagon sits on a harsh rectangular gravel pad with a boxy white wool roof and tiny detached-looking grindstone wheels. Streetlamps carry chunky, top-heavy 2x1/2x2 copper block caps on skinny wooden fence arms.",
+      "suggested_fix": "Organically feather coarse dirt, gravel, rooted dirt, cobble, and grass along the road edges and remove the zebra-stripe threshold; round off the gravel pad under the wagon, refine the wagon wheel/axle connections and draped canvas silhouette, and slim lamp caps down to copper trapdoors/slabs or lanterns."
+    },
+    {
+      "severity": "P2",
+      "area": "Render presentation & BlueMap UI clutter",
+      "screenshot": "01_deluxe_overview_bluemap.png through 07_wagon_avenue_bluemap.png",
+      "description": "Every render includes BlueMap's raw '+ / -' zoom buttons in the bottom-right corner and relies on flat daytime WebGL shading that hides shadow depth, water clarity, and warm lantern glow.",
+      "suggested_fix": "Hide UI widgets or crop margins cleanly, capture at least one in-game shader/vanilla daylight pass plus a twilight/night lighting pass, and include true eye-level shots of the plaza center, NPC bays, and inside the AFK pit."
+    }
+  ],
+  "summary": "This SMP spawn has genuinely good bones: welcoming scale, clear arrival-to-plaza-to-NPC sightlines, a cute cove gazebo and rowboat, a properly lowered circular AFK pit, and a cohesive sandstone/copper/cherry palette. However, it still reads as noticeably procedural and needs a dedicated polish pass before shipping — most notably fixing the mis-framed NPC eye-level screenshot, removing the oxeye daisy growing on the well roof and scattered hollow rock/moss artifacts, sculpting away the rigid CNC-terraced cliffs and soldier-row rim spruces, breaking up the flat monochrome sandstone plaza pancake and coarse-dirt road, and turning the flat 2-block waterfall into an organic cascade."
+}

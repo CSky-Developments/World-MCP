@@ -1,0 +1,79 @@
+{
+  "overall_score": 72,
+  "verdict": "POLISH",
+  "subscores": {
+    "main_spawn_spec_fit": 76,
+    "npc_and_afk_pit": 62,
+    "koth_arena_and_balance": 66,
+    "multipurpose_pvp_arena": 78,
+    "world_organization_and_spacing": 70,
+    "visual_craft_and_lighting": 61,
+    "performance_and_plugin_readiness": 91
+  },
+  "strengths": [
+    "Clean spec-compliant dimensions across all builds in smp_complete_plugin_coords.json: 37x37 Main Spawn platform, 17x17 inner AFK pit, 117x117 KOTH arena with 13x13 chamfered capture pad, and 77x77 PvP arena with ~55x55 open fighting floor.",
+    "Multipurpose PvP arena layout in 07_pvp_arena_overview_bluemap.png and 08_pvp_arena_eyelevel_bluemap.png excels functionally: unified Red/Blue T-pads cleanly serve 1v1 and 2v2 spawns, 8 evenly spaced outer diamond pads match PvP_FFA_1..8, 4 symmetrical low cover plinths preserve sightlines, and 24 recessed floor lights give crisp even visibility.",
+    "KOTH capture platform in 05_koth_overview_bluemap.png and 06_koth_hill_closeup_bluemap.png is immediately readable (red border, dark floor, bright yellow cross markers) with 4 wide unobstructed cardinal stair routes and zero unfair high ground around the perimeter.",
+    "AFK pit in 04_spawn_afk_pit_bluemap.png is genuinely sunken below ground with a raised stone curb, perimeter fence rail, covered gable staircase entry connecting cleanly to Spawn, and an offset AFK_Pit marker avoiding the central 2x2 water feature.",
+    "Strong technical readiness in smp_complete_plugin_coords.json: 0 entities, 3 block entities, 27 well-aligned markers with accurate facing yaws and 0 warnings, barrier walls in KOTH (3,760) and PvP (2,312), clean 40-60 block spacing with no unintended overlaps, and verified 1.21.11/26.3 saves plus schematic roundtrips."
+  ],
+  "issues": [
+    {
+      "severity": "P0",
+      "area": "NPC Area Verification / Camera Framing",
+      "screenshot": "03_spawn_npc_eyelevel_bluemap.png",
+      "description": "The eye-level NPC render is completely misframed: the camera points straight into the upper spruce-stair and weathered-copper roof of the NPC hall, completely hiding the 5 bays, counters, interior floor, lighting, and role props (anvil, lectern, barrel, crafting_table, cauldron). The NPC interior cannot be visually verified as built.",
+      "suggested_fix": "Re-render 03_spawn_npc_eyelevel_bluemap.png from ground/eye level on the plaza terrace (around X=96, Y=67-68, Z=76 facing North toward Z=68) so all 5 NPC bays, props, floor alignment, and hanging lighting are clearly visible."
+    },
+    {
+      "severity": "P1",
+      "area": "World Environment & Presentation Edge",
+      "screenshot": "01_world_overview_bluemap.png",
+      "description": "The world is a stark flat 448x192 rectangular superflat slab floating in a black void with a prominent hollow horizontal cutout/detached green ribbon artifact running along the lower front edge. The 3 builds sit in a rigid straight line ('three circles on a skewer') with zero natural hills, forests, or terrain transition around KOTH and PvP.",
+      "suggested_fix": "Inspect and fill/repair the hollow/culled underside edge of the world slab, surround the perimeter and buffer zones around KOTH and PvP with gentle terrain elevation, mixed forest clusters, and organic curved connecting paths instead of flat featureless grass and ruler-straight roads."
+    },
+    {
+      "severity": "P1",
+      "area": "KOTH Arena Interior Detail & Terrain Artifacts",
+      "screenshot": "06_koth_hill_closeup_bluemap.png",
+      "description": "Large portions of the 117x117 arena interior are flat sparse grass with tiny isolated rubble piles and abrupt 1-block straight dirt terrace ledges/cliffs cutting across empty grass (left quadrant shows a stray pale stone/sand block embedded in a rigid thin dirt ridge). The central grass hill reads as a blocky stepped pyramid/cone with no boulders, bushes, or base blending, and the outer approaches have no visible lamp posts or braziers.",
+      "suggested_fix": "Sculpt organic multi-block rock outcrops, ruined wall fragments, bushes, moss carpets, and smooth sloped terrain contours around the central hill base and quadrants; remove the raw 1-block dirt shelf lines and stray pale block; add symmetrical lanterns/braziers along all 4 cardinal roads and ruins for clear nighttime landmarking."
+    },
+    {
+      "severity": "P1",
+      "area": "PvP Arena Outer Planters & Team Backdrop Asymmetry",
+      "screenshot": "07_pvp_arena_overview_bluemap.png",
+      "description": "The square stone-bordered planter boxes sticking out around the stepped outer skirt look bare and unfinished (flat empty grass/moss with no flowers, hedges, or lamps; JSON lists 9 outer_planters though only 8 bare boxes are distinct around the ring). Inside, the East (Blue) wall features a bold blue-and-gold striped banner backdrop, while the West (Red) wall has a stone gate with minimal/no matching red banner framing.",
+      "suggested_fix": "Populate every outer planter box with layered shrubs, flowers, small cypress/azalea greenery, or lantern posts (and confirm count matches JSON). Add matching red-and-gold striped wall framing flanking the West gate behind the Red spawn so both teams have balanced visual prestige."
+    },
+    {
+      "severity": "P2",
+      "area": "PvP Arena Wall Relief & Tower Finials",
+      "screenshot": "08_pvp_arena_eyelevel_bluemap.png",
+      "description": "Long stretches of the curved sandstone inner arena wall look plain and monotonous outside the side chiseled patches, and the 8 copper-capped perimeter buttress towers end in stubby blocky 1x1 rectangular spikes sticking up from 3x3 flat caps.",
+      "suggested_fix": "Add repeating recessed pilasters, subtle cornice/slab trim, or warm banner/lantern bays along the sandstone inner walls, and refine the tower caps with stepped stairs, slabs, or rounded copper finials/iron bars."
+    },
+    {
+      "severity": "P2",
+      "area": "NPC Hall Roof Craft & Oversized Width",
+      "screenshot": "03_spawn_npc_eyelevel_bluemap.png",
+      "description": "The NPC hall weathered-copper roof ridge features clunky protruding rectangular end-caps and a boxy stepped center bump over flat repeating dark-oak stripes, and the NPC_Area bounding box (23x16) is noticeably wider than the guide's ~15x10 target.",
+      "suggested_fix": "Replace the blocky copper bumps with a cleaner continuous ridge using stairs, trapdoors, or subtle copper accents, break up the dark-oak stripes with dormer/overhang depth, and tighten bay width slightly if strict ~15x10 compactness is desired."
+    },
+    {
+      "severity": "P2",
+      "area": "Spawn Landscaping, Centerpiece & AFK Exterior Polish",
+      "screenshot": "02_spawn_overview_bluemap.png",
+      "description": "Spawn landscaping relies on isolated lollipop-style trees scattered over flat grass (with boxy layered cherry canopies in 02 and 04), very sparse bushes/hedges/rocks, and a very minimal central fountain. In 04_spawn_afk_pit_bluemap.png, the AFK pit exterior has scattered lone leaf/moss blocks pressed against a plain boxy stone wall, and the inner wall faces lack depth, signage, or cozy accents.",
+      "suggested_fix": "Group trees into natural clusters with leaf/bush underbrush, cobblestone stepping edges, and flower beds; add a slightly stronger welcoming silhouette to the Spawn fountain; wrap the AFK pit rim edge cleanly with continuous hedges/retaining slabs and add subtle recessed alcoves, warm wall trim, or banners inside."
+    },
+    {
+      "severity": "P2",
+      "area": "KOTH Approach Symmetry & Wall Base Skirt",
+      "screenshot": "05_koth_overview_bluemap.png",
+      "description": "Only the East quadrant has a brook and wooden bridge crossing its approach road, creating mild visual/tactical asymmetry versus N/S/W. The West gatehouse stands taller and protrudes outward unlike the flush N/S/E gates, and the southern exterior wall base shows a jagged stepped green/brown berm shadow.",
+      "suggested_fix": "Ensure all 4 KOTH gates share a consistent architectural silhouette (or intentionally make N/S/E matching archways), keep the East bridge equal to or wider than the road with low non-snagging rails, and smooth the outer wall base skirt with uniform stone foundation blocks."
+    }
+  ],
+  "summary": "All three SMP builds hit their core guide dimensions, functional requirements, spacing, barrier escape-proofing, and plugin metadata with strong performance discipline (0 entities, 3 block entities, clean 1.21.11/26.3 saves). However, the pack needs a clear polish pass before approval: shot 03 completely fails to show the NPC interior, the surrounding world is a flat rectangular void slab with a hollow edge artifact and bare empty areas around KOTH/PvP, KOTH terrain has sparse flat quadrants with raw 1-block dirt shelf artifacts and no outer lighting landmarks, and PvP has bare empty outer planters plus Red/Blue backdrop asymmetry."
+}

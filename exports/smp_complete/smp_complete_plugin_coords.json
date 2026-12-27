@@ -1,0 +1,828 @@
+{
+  "world": "private_smp_complete",
+  "world_size": [
+    448,
+    128,
+    192
+  ],
+  "installed_save": "C:\\Users\\ArshPathan\\AppData\\Roaming\\.minecraft\\saves\\Private SMP World",
+  "installed_version": "1.21.11",
+  "backup_26_3": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\smp_complete\\world_26_3",
+  "summary": {
+    "name": "private_smp_complete",
+    "target_version": "1.21.11",
+    "bounds": {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        447,
+        127,
+        191
+      ],
+      "size": [
+        448,
+        128,
+        192
+      ]
+    },
+    "active_bbox": [
+      0,
+      0,
+      0,
+      447,
+      82,
+      191
+    ],
+    "chunk_columns": 336,
+    "sections_16": 1687,
+    "non_air_blocks": 5621221,
+    "estimated_voxel_ram_mb": 13.55,
+    "zones": 6,
+    "markers": 27,
+    "block_entities": 3,
+    "entities": 0,
+    "layers_committed": [
+      "base_meadow",
+      "main_smp_spawn",
+      "koth_arena",
+      "multipurpose_pvp_arena"
+    ]
+  },
+  "parts": {
+    "spawn": {
+      "sector_bbox": [
+        32,
+        54,
+        32,
+        156,
+        96,
+        160
+      ],
+      "platform_blocks": 6450,
+      "fountain_blocks": 100,
+      "npc_blocks": 1014,
+      "afk_blocks": 2550,
+      "landscape": {
+        "trail_blocks": 315,
+        "trees": 18,
+        "tree_blocks": 5781,
+        "cleared_foliage": 0,
+        "flora_placed": 105,
+        "hidden_ground_lights": 10
+      },
+      "solver": {
+        "updated": 14192,
+        "dead_palette_removed": 0
+      },
+      "markers": [
+        "Main_Spawn",
+        "NPC_1",
+        "NPC_2",
+        "NPC_3",
+        "NPC_4",
+        "NPC_5",
+        "AFK_Pit"
+      ],
+      "zones": [
+        "Main_Spawn_Platform",
+        "NPC_Area",
+        "AFK_Pit"
+      ],
+      "marker_warnings": []
+    },
+    "koth": {
+      "zone": "KOTH_Arena",
+      "center": [
+        232,
+        64,
+        96
+      ],
+      "hill_top_y": 70,
+      "capture_bounds": [
+        226,
+        71,
+        90,
+        238,
+        75,
+        102
+      ],
+      "boulders": 9,
+      "trees": 8,
+      "brook_water_blocks": 300,
+      "hidden_froglights": 19,
+      "barriers_placed": 3760,
+      "markers": 5,
+      "marker_warnings": [],
+      "blockstate_updates": 9756
+    },
+    "pvp": {
+      "zone": "Multipurpose_PvP_Arena",
+      "center": [
+        368,
+        65,
+        96
+      ],
+      "fighting_floor_blocks": 2289,
+      "cover_plinth_blocks": 36,
+      "buttress_columns": 8,
+      "barriers_placed": 2312,
+      "outer_planters": 9,
+      "floor_lights": 24,
+      "markers": 15,
+      "marker_warnings": [],
+      "solver": {
+        "updated": 2125,
+        "dead_palette_removed": 0
+      }
+    },
+    "solver": {
+      "updated": 49925,
+      "dead_palette_removed": 521
+    }
+  },
+  "zones": {
+    "Main_Spawn_Platform": {
+      "name": "Main_Spawn_Platform",
+      "kind": "spawn",
+      "bbox": [
+        78,
+        60,
+        78,
+        114,
+        72,
+        114
+      ],
+      "metadata": {
+        "floor_y": 65,
+        "radius": 18,
+        "center": [
+          96,
+          65,
+          96
+        ]
+      }
+    },
+    "NPC_Area": {
+      "name": "NPC_Area",
+      "kind": "npc_hall",
+      "bbox": [
+        85,
+        58,
+        63,
+        107,
+        82,
+        78
+      ],
+      "metadata": {
+        "terrace_y": 66,
+        "bay_count": 5
+      }
+    },
+    "AFK_Pit": {
+      "name": "AFK_Pit",
+      "kind": "afk",
+      "bbox": [
+        51,
+        56,
+        85,
+        79,
+        76,
+        107
+      ],
+      "metadata": {
+        "floor_y": 61,
+        "rim_y": 65,
+        "bounds": [
+          54,
+          62,
+          88,
+          70,
+          65,
+          104
+        ]
+      }
+    },
+    "KOTH_Arena": {
+      "name": "KOTH_Arena",
+      "kind": "koth_arena",
+      "bbox": [
+        174,
+        56,
+        38,
+        290,
+        86,
+        154
+      ],
+      "metadata": {
+        "theme": "highland_ruined_keep",
+        "center": [
+          232,
+          64,
+          96
+        ],
+        "radius": 56.0
+      }
+    },
+    "KOTH_Capture_Zone": {
+      "name": "KOTH_Capture_Zone",
+      "kind": "koth_capture",
+      "bbox": [
+        226,
+        71,
+        90,
+        238,
+        75,
+        102
+      ],
+      "metadata": {
+        "platform_y": 70,
+        "size": "13x13_chamfered"
+      }
+    },
+    "Multipurpose_PvP_Arena": {
+      "name": "Multipurpose_PvP_Arena",
+      "kind": "pvp_arena",
+      "bbox": [
+        330,
+        56,
+        58,
+        406,
+        84,
+        134
+      ],
+      "metadata": {
+        "center": [
+          368,
+          65,
+          96
+        ],
+        "arena_radius": 36.0,
+        "fight_radius": 27.0,
+        "floor_y": 64,
+        "modes": [
+          "1v1",
+          "2v2",
+          "FFA"
+        ]
+      }
+    }
+  },
+  "markers": {
+    "Main_Spawn": {
+      "name": "Main_Spawn",
+      "kind": "spawn",
+      "pos": [
+        96,
+        66,
+        108
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 180.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "Main Spawn",
+        "description": "Arrival medallion facing fountain and NPC colonnade"
+      }
+    },
+    "AFK_Pit": {
+      "name": "AFK_Pit",
+      "kind": "afk",
+      "pos": [
+        66,
+        62,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": [
+        54,
+        62,
+        88,
+        70,
+        65,
+        104
+      ],
+      "facing_yaw": 90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "AFK Pit",
+        "entrance": [
+          77,
+          66,
+          96
+        ],
+        "floor_y": 61
+      }
+    },
+    "NPC_1": {
+      "name": "NPC_1",
+      "kind": "npc",
+      "pos": [
+        88,
+        67,
+        68
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "NPC 1",
+        "role_prop": "anvil"
+      }
+    },
+    "NPC_2": {
+      "name": "NPC_2",
+      "kind": "npc",
+      "pos": [
+        92,
+        67,
+        68
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "NPC 2",
+        "role_prop": "lectern"
+      }
+    },
+    "NPC_3": {
+      "name": "NPC_3",
+      "kind": "npc",
+      "pos": [
+        96,
+        67,
+        68
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "NPC 3",
+        "role_prop": "barrel"
+      }
+    },
+    "NPC_4": {
+      "name": "NPC_4",
+      "kind": "npc",
+      "pos": [
+        100,
+        67,
+        68
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "NPC 4",
+        "role_prop": "crafting_table"
+      }
+    },
+    "NPC_5": {
+      "name": "NPC_5",
+      "kind": "npc",
+      "pos": [
+        104,
+        67,
+        68
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "label": "NPC 5",
+        "role_prop": "cauldron"
+      }
+    },
+    "KOTH_Capture_Center": {
+      "name": "KOTH_Capture_Center",
+      "kind": "koth_capture",
+      "pos": [
+        232,
+        71,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": [
+        226,
+        71,
+        90,
+        238,
+        75,
+        102
+      ],
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "platform_y": 70
+      }
+    },
+    "KOTH_Spawn_N": {
+      "name": "KOTH_Spawn_N",
+      "kind": "spawn",
+      "pos": [
+        232,
+        65,
+        46
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "arena": "KOTH_Arena"
+      }
+    },
+    "KOTH_Spawn_S": {
+      "name": "KOTH_Spawn_S",
+      "kind": "spawn",
+      "pos": [
+        232,
+        65,
+        146
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 180.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "arena": "KOTH_Arena"
+      }
+    },
+    "KOTH_Spawn_E": {
+      "name": "KOTH_Spawn_E",
+      "kind": "spawn",
+      "pos": [
+        282,
+        65,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "arena": "KOTH_Arena"
+      }
+    },
+    "KOTH_Spawn_W": {
+      "name": "KOTH_Spawn_W",
+      "kind": "spawn",
+      "pos": [
+        182,
+        65,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "arena": "KOTH_Arena"
+      }
+    },
+    "PvP_Center": {
+      "name": "PvP_Center",
+      "kind": "pvp_center",
+      "pos": [
+        368,
+        65,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 0.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "role": "arena_center"
+      }
+    },
+    "PvP_1v1_A": {
+      "name": "PvP_1v1_A",
+      "kind": "pvp_1v1",
+      "pos": [
+        348,
+        65,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "1v1",
+        "team": "red"
+      }
+    },
+    "PvP_1v1_B": {
+      "name": "PvP_1v1_B",
+      "kind": "pvp_1v1",
+      "pos": [
+        388,
+        65,
+        96
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "1v1",
+        "team": "blue"
+      }
+    },
+    "PvP_2v2_Red_1": {
+      "name": "PvP_2v2_Red_1",
+      "kind": "pvp_2v2",
+      "pos": [
+        347,
+        65,
+        93
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "2v2",
+        "team": "red"
+      }
+    },
+    "PvP_2v2_Red_2": {
+      "name": "PvP_2v2_Red_2",
+      "kind": "pvp_2v2",
+      "pos": [
+        347,
+        65,
+        99
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "2v2",
+        "team": "red"
+      }
+    },
+    "PvP_2v2_Blue_1": {
+      "name": "PvP_2v2_Blue_1",
+      "kind": "pvp_2v2",
+      "pos": [
+        389,
+        65,
+        93
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "2v2",
+        "team": "blue"
+      }
+    },
+    "PvP_2v2_Blue_2": {
+      "name": "PvP_2v2_Blue_2",
+      "kind": "pvp_2v2",
+      "pos": [
+        389,
+        65,
+        99
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 90.0,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "2v2",
+        "team": "blue"
+      }
+    },
+    "PvP_FFA_1": {
+      "name": "PvP_FFA_1",
+      "kind": "pvp_ffa",
+      "pos": [
+        376,
+        65,
+        77
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 22.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_2": {
+      "name": "PvP_FFA_2",
+      "kind": "pvp_ffa",
+      "pos": [
+        387,
+        65,
+        88
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 67.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_3": {
+      "name": "PvP_FFA_3",
+      "kind": "pvp_ffa",
+      "pos": [
+        387,
+        65,
+        104
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 112.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_4": {
+      "name": "PvP_FFA_4",
+      "kind": "pvp_ffa",
+      "pos": [
+        376,
+        65,
+        115
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": 157.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_5": {
+      "name": "PvP_FFA_5",
+      "kind": "pvp_ffa",
+      "pos": [
+        360,
+        65,
+        115
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -157.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_6": {
+      "name": "PvP_FFA_6",
+      "kind": "pvp_ffa",
+      "pos": [
+        349,
+        65,
+        104
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -112.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_7": {
+      "name": "PvP_FFA_7",
+      "kind": "pvp_ffa",
+      "pos": [
+        349,
+        65,
+        88
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -67.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    },
+    "PvP_FFA_8": {
+      "name": "PvP_FFA_8",
+      "kind": "pvp_ffa",
+      "pos": [
+        360,
+        65,
+        77
+      ],
+      "anchor_mode": "standing_air",
+      "bounds": null,
+      "facing_yaw": -22.5,
+      "min_clearance_radius": 0.0,
+      "metadata": {
+        "mode": "FFA"
+      }
+    }
+  },
+  "lint": {
+    "spawn": {
+      "status": "pass",
+      "score": 100,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "total": 0
+      },
+      "cohesion_metrics": {
+        "surface_cohesion": 0.8623,
+        "checkerboard_ratio": 0.0097,
+        "architectural_relief_ratio": 0.0038,
+        "non_full_surface_count": 2092,
+        "exposed_sampled": 16125
+      },
+      "issues": []
+    },
+    "koth": {
+      "status": "pass",
+      "score": 100,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "total": 0
+      },
+      "cohesion_metrics": {
+        "surface_cohesion": 0.7476,
+        "checkerboard_ratio": 0.0136,
+        "architectural_relief_ratio": 0.004,
+        "non_full_surface_count": 1788,
+        "exposed_sampled": 13689
+      },
+      "issues": []
+    },
+    "pvp": {
+      "status": "pass",
+      "score": 100,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "total": 0
+      },
+      "cohesion_metrics": {
+        "surface_cohesion": 0.731,
+        "checkerboard_ratio": 0.0221,
+        "architectural_relief_ratio": 0.0208,
+        "non_full_surface_count": 668,
+        "exposed_sampled": 5929
+      },
+      "issues": []
+    }
+  },
+  "save_verify": {
+    "1.21.11": {
+      "data_version": 4671,
+      "chunks": 336,
+      "palette_keys": [
+        "Name"
+      ],
+      "mca_bytes": 1384448
+    },
+    "26.3": {
+      "data_version": 5023,
+      "chunks": 336,
+      "palette_keys": [
+        "id"
+      ],
+      "mca_bytes": 1384448
+    }
+  },
+  "roundtrip_verify": {
+    "spawn_schem": true,
+    "spawn_litematic": true,
+    "spawn_nbt": true,
+    "koth_schem": true,
+    "koth_litematic": true,
+    "koth_nbt": true,
+    "pvp_schem": true,
+    "pvp_litematic": true,
+    "pvp_nbt": true,
+    "live_1_21_11_spawn": true,
+    "live_1_21_11_koth": true,
+    "live_1_21_11_pvp": true,
+    "backup_26_3_spawn": true
+  }
+}

@@ -1,0 +1,26 @@
+﻿# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# Generated BlueMap web tiles (~1.5 GB, regenerate with scripts/build_*.py)
+preview-ui/bluemap_*/
+
+# Generated Minecraft world folders / padded render copies (regenerate with build scripts)
+exports/_*_bluemap_padded/
+exports/*_world/
+exports/**/world_26_3/
+exports/**/_koth_bluemap_padded/
+
+# Downloaded tool binaries
+tools/**/*.jar
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Logs
+data/logs/
+*.log

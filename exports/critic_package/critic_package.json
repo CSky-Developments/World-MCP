@@ -1,0 +1,246 @@
+{
+  "package_version": "2.0",
+  "created_at": 1798176386,
+  "world_summary": {
+    "name": "flagship_smp_1024",
+    "target_version": "26.3",
+    "bounds": {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        1023,
+        255,
+        1023
+      ],
+      "size": [
+        1024,
+        256,
+        1024
+      ]
+    },
+    "active_bbox": [
+      0,
+      0,
+      0,
+      1023,
+      213,
+      1023
+    ],
+    "chunk_columns": 4096,
+    "sections_16": 33913,
+    "non_air_blocks": 119559600,
+    "estimated_voxel_ram_mb": 274.95,
+    "zones": 4,
+    "markers": 21,
+    "block_entities": 14,
+    "entities": 0,
+    "layers_committed": [
+      "flagship_builds"
+    ]
+  },
+  "original_brief": "1024\u00d71024 Studio-Grade Private Minecraft SMP World containing: (1) Elevated asymmetric Main Spawn, Gothic Citadel backdrop, twin colossal knight statues, NPC Guild/Market district, spacious Amethyst AFK grotto, wheat windmill; (2) Bustling Harbor Village with angled warehouses, lighthouse, 2 irregular piers, dock crane, sailing ship & widened arched viaduct; (3) Warm stratified Canyon KOTH Arena (no square walls) with 15\u00d715 capture hill & 4 asymmetric curved ramps; (4) ONE shared Weathered Buttressed Colosseum Multipurpose PvP Arena supporting 1v1, 2v2, and FFA with clean combat core.",
+  "renders": [
+    {
+      "kind": "topdown_relief",
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\01_world_topdown_relief.png",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "kind": "ortho_contact_sheet",
+      "region": "spawn_district",
+      "bbox": [
+        416,
+        66,
+        458,
+        562,
+        132,
+        560
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\02_spawn_district_ortho_sheet.png",
+      "size": [
+        960,
+        720
+      ]
+    },
+    {
+      "kind": "yslice_sheet",
+      "region": "spawn_district",
+      "bbox": [
+        416,
+        66,
+        458,
+        562,
+        132,
+        560
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\02_spawn_district_yslice_sheet.png",
+      "size": [
+        720,
+        720
+      ]
+    },
+    {
+      "kind": "ortho_contact_sheet",
+      "region": "harbor_village",
+      "bbox": [
+        446,
+        54,
+        672,
+        536,
+        98,
+        756
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\03_harbor_village_ortho_sheet.png",
+      "size": [
+        960,
+        720
+      ]
+    },
+    {
+      "kind": "yslice_sheet",
+      "region": "harbor_village",
+      "bbox": [
+        446,
+        54,
+        672,
+        536,
+        98,
+        756
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\03_harbor_village_yslice_sheet.png",
+      "size": [
+        720,
+        720
+      ]
+    },
+    {
+      "kind": "ortho_contact_sheet",
+      "region": "koth_canyon",
+      "bbox": [
+        176,
+        68,
+        226,
+        304,
+        112,
+        354
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\04_koth_canyon_ortho_sheet.png",
+      "size": [
+        960,
+        720
+      ]
+    },
+    {
+      "kind": "yslice_sheet",
+      "region": "koth_canyon",
+      "bbox": [
+        176,
+        68,
+        226,
+        304,
+        112,
+        354
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\04_koth_canyon_yslice_sheet.png",
+      "size": [
+        720,
+        720
+      ]
+    },
+    {
+      "kind": "ortho_contact_sheet",
+      "region": "pvp_colosseum",
+      "bbox": [
+        728,
+        72,
+        260,
+        832,
+        106,
+        360
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\05_pvp_colosseum_ortho_sheet.png",
+      "size": [
+        960,
+        720
+      ]
+    },
+    {
+      "kind": "yslice_sheet",
+      "region": "pvp_colosseum",
+      "bbox": [
+        728,
+        72,
+        260,
+        832,
+        106,
+        360
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\05_pvp_colosseum_yslice_sheet.png",
+      "size": [
+        720,
+        720
+      ]
+    },
+    {
+      "kind": "player_pov_sheet",
+      "markers": [
+        "Main_Spawn",
+        "NPC_Guide",
+        "KOTH_Capture",
+        "1v1_Red"
+      ],
+      "path": "C:\\Users\\ArshPathan\\Projects\\AI & ML\\World MCP\\exports\\critic_package\\99_player_pov_sheet.png",
+      "size": [
+        640,
+        360
+      ]
+    }
+  ],
+  "lint_report": {
+    "status": "pass",
+    "score": 100,
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "total": 0
+    },
+    "cohesion_metrics": {
+      "surface_cohesion": 0.7973,
+      "checkerboard_ratio": 0.0162,
+      "architectural_relief_ratio": 0.0127,
+      "non_full_surface_count": 2883,
+      "exposed_sampled": 15141
+    },
+    "issues": []
+  },
+  "verdict_schema": {
+    "overall_score": "int 0-100",
+    "pass_gate": "bool (true ONLY if no P0/P1 defects and overall_score >= 80)",
+    "dimensions": {
+      "scale_and_composition": "int 0-10",
+      "organic_asymmetry": "int 0-10",
+      "terrain_geology": "int 0-10",
+      "architecture_depth": "int 0-10",
+      "palette_cohesion": "int 0-10",
+      "gameplay_and_pvp_balance": "int 0-10"
+    },
+    "defects": [
+      {
+        "id": "D1",
+        "severity": "P0 | P1 | P2",
+        "region": "region_name",
+        "bbox": "[x0,y0,z0,x1,y1,z1]",
+        "defect_type": "symmetry | boxy | floating | leak | confetti | scale | sightline | relief",
+        "fix_instruction": "concrete localized repair instruction"
+      }
+    ]
+  },
+  "judge_instructions": "You are a zero-context Minecraft studio critic. Inspect ONLY the PNG renders and lint metrics in this package against original_brief. Score honestly with zero bias toward the builder. Flag any boxy/symmetric silhouettes, checkerboard patterns, lollipop trees, floating props, perimeter leaks, or poor sightlines with exact localized bboxes and concrete fix instructions."
+}
