@@ -23,3 +23,6 @@ world-mcp = "world_mcp.__main__:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["world_mcp*"]
+
+[tool.setuptools.package-data]
+world_mcp = ["_cache/*.json"]

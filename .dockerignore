@@ -1,0 +1,21 @@
+# Version control & caches
+.git/
+.github/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Large generated outputs & local builds (do NOT exclude world_mcp/_cache/!)
+exports/
+smp-builds/
+preview-ui/bluemap_*/
+data/
+tools/**/*.jar
+
+# OS / editor / logs
+.DS_Store
+Thumbs.db
+*.log

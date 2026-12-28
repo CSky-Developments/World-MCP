@@ -1,0 +1,53 @@
+# CSky Developments — World-MCP v2 Server
+# CSky Infrastructure Standard Compliant Compose Stack
+#
+#   cd infra
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+name: world-mcp
+
+services:
+  world-mcp:
+    image: ghcr.io/csky-developments/world-mcp:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: csky-world-mcp
+    user: "${PUID:?PUID not set}:${PGID:?PGID not set}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=4).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    environment:
+      WORLD_MCP_BEARER_TOKEN: ${WORLD_MCP_BEARER_TOKEN:-}
+      WORLD_MCP_EXPORTS_DIR: ${WORLD_MCP_EXPORTS_DIR:-/app/data/exports}
+      WORLD_MCP_MAX_WORLDS: ${WORLD_MCP_MAX_WORLDS:-3}
+      WORLD_MCP_MAX_CONCURRENT_JOBS: ${WORLD_MCP_MAX_CONCURRENT_JOBS:-1}
+      WORLD_MCP_PUBLIC_BASE_URL: ${WORLD_MCP_PUBLIC_BASE_URL:-https://world.csky.dev}
+      # CSky Reverse Proxy & ACME Companion Routing
+      VIRTUAL_HOST: ${VIRTUAL_HOST:-world.csky.dev}
+      VIRTUAL_PORT: 8765
+      LETSENCRYPT_HOST: ${LETSENCRYPT_HOST:-world.csky.dev}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-admin@csky.dev}
+    networks:
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true

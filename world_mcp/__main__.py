@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-from .server import mcp
+from .server import build_http_app, mcp
 
 
 def main() -> None:
@@ -16,7 +16,10 @@ def main() -> None:
     if args.transport == "stdio":
         mcp.run(transport="stdio")
     else:
-        mcp.run(transport="streamable-http", host=args.host, port=args.port)
+        import uvicorn
+
+        app = build_http_app()
+        uvicorn.run(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

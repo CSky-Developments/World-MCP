@@ -5,11 +5,21 @@ and multi-format export tools over stdio or streamable HTTP.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+import hmac
 import json
+import mimetypes
+import os
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote
 
 from fastmcp import FastMCP
+from starlette.middleware import Middleware
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .architecture import list_kits as _list_kits
 from .bluemap_engine import capture_bluemap_screenshots, render_bluemap_world
@@ -36,15 +46,208 @@ from .terrain import generate_macro_terrain, splat_terrain_to_world
 
 mcp = FastMCP("world-mcp")
 
-_WORLDS: Dict[str, SparseWorld] = {}
+_WORLDS: "OrderedDict[str, SparseWorld]" = OrderedDict()
 _ACTIVE_WORLD: Optional[str] = None
+_WORLDS_LOCK = threading.RLock()
+
+
+def _parse_positive_int(env_name: str, default: int) -> int:
+    raw = os.environ.get(env_name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return default
+
+
+_JOB_SEMAPHORE = threading.Semaphore(_parse_positive_int("WORLD_MCP_MAX_CONCURRENT_JOBS", 1))
+
+_ARTIFACT_MEDIA_TYPES: Dict[str, str] = {
+    ".schem": "application/octet-stream",
+    ".litematic": "application/octet-stream",
+    ".nbt": "application/octet-stream",
+    ".mca": "application/octet-stream",
+    ".png": "image/png",
+    ".json": "application/json",
+    ".zip": "application/zip",
+}
+
+
+def get_max_worlds() -> int:
+    """Return configured LRU world retention limit (default 3)."""
+    return _parse_positive_int("WORLD_MCP_MAX_WORLDS", 3)
+
+
+def get_exports_dir() -> Path:
+    """Return the root directory permitted for HTTP artifact downloads."""
+    configured = os.environ.get("WORLD_MCP_EXPORTS_DIR", "").strip()
+    if configured:
+        return Path(configured).resolve()
+    container_data = Path("/app/data")
+    if container_data.exists():
+        return (container_data / "exports").resolve()
+    return (Path.cwd() / "exports").resolve()
+
+
+def _resolve_artifact_path(rel_path: str, exports_root: Optional[Path] = None) -> Tuple[Optional[Path], str]:
+    """Resolve a requested artifact path strictly inside exports_root.
+
+    Returns (resolved_path, error_status) where error_status is "" on success,
+    "forbidden" on traversal/invalid path, or "not_found" when missing.
+    """
+    if not rel_path or "\x00" in rel_path:
+        return None, "forbidden"
+    if rel_path.startswith(("/", "\\")):
+        return None, "forbidden"
+    # Block Windows drive prefixes such as C:\foo even on POSIX parsers
+    if len(rel_path) >= 2 and rel_path[1] == ":" and rel_path[0].isalpha():
+        return None, "forbidden"
+    parts = rel_path.replace("\\", "/").split("/")
+    if any(part == ".." for part in parts):
+        return None, "forbidden"
+
+    root = (exports_root or get_exports_dir()).resolve()
+    candidate = (root / rel_path).resolve()
+    try:
+        if not candidate.is_relative_to(root) or candidate == root:
+            return None, "forbidden"
+    except ValueError:
+        return None, "forbidden"
+    if not candidate.is_file():
+        return None, "not_found"
+    return candidate, ""
+
+
+def _artifact_info_for_path(path_value: str | Path) -> Optional[Dict[str, str]]:
+    """Build relative path and HTTP URL metadata if path lies inside exports_dir."""
+    root = get_exports_dir()
+    try:
+        resolved = Path(path_value).resolve()
+        if not resolved.is_relative_to(root) or resolved == root:
+            return None
+        rel = resolved.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        return None
+    base = os.environ.get("WORLD_MCP_PUBLIC_BASE_URL", "").strip().rstrip("/")
+    quoted_rel = quote(rel, safe="/")
+    url = f"{base}/artifacts/{quoted_rel}" if base else f"/artifacts/{quoted_rel}"
+    return {"artifact_path": rel, "artifact_url": url}
+
+
+def _extract_bearer_token(auth_header: Optional[str]) -> Optional[str]:
+    if not auth_header:
+        return None
+    parts = auth_header.split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    token = parts[1].strip()
+    return token or None
+
+
+def _is_authorized(auth_header: Optional[str]) -> bool:
+    expected = os.environ.get("WORLD_MCP_BEARER_TOKEN", "").strip()
+    if not expected:
+        return True
+    provided = _extract_bearer_token(auth_header)
+    if provided is None:
+        return False
+    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
+
+
+class BearerAuthMiddleware:
+    """Pure ASGI middleware enforcing Bearer auth on /mcp and /artifacts/*."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        method = scope.get("method", "GET")
+        # Always keep /health public
+        if path == "/health" and method in ("GET", "HEAD"):
+            await self.app(scope, receive, send)
+            return
+
+        protected = (
+            path == "/mcp"
+            or path.startswith("/mcp/")
+            or path == "/artifacts"
+            or path.startswith("/artifacts/")
+        )
+        if protected:
+            auth_header: Optional[str] = None
+            for k, v in scope.get("headers") or ():
+                if k.lower() == b"authorization":
+                    auth_header = v.decode("latin-1")
+                    break
+            if not _is_authorized(auth_header):
+                resp = JSONResponse(
+                    {"ok": False, "error": "Unauthorized"},
+                    status_code=401,
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                await resp(scope, receive, send)
+                return
+
+        await self.app(scope, receive, send)
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health_check(_request: Request) -> Response:
+    """Public liveness/readiness endpoint for Docker and reverse proxy healthchecks."""
+    with _WORLDS_LOCK:
+        world_count = len(_WORLDS)
+    return JSONResponse({"ok": True, "service": "world-mcp", "worlds": world_count})
+
+
+@mcp.custom_route("/artifacts/{path:path}", methods=["GET"])
+async def download_artifact(request: Request) -> Response:
+    """Serve exported schematics, worlds, and PNG renders strictly under exports_dir."""
+    if not _is_authorized(request.headers.get("authorization")):
+        return JSONResponse(
+            {"ok": False, "error": "Unauthorized"},
+            status_code=401,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    rel_path = request.path_params.get("path", "")
+    target, err = _resolve_artifact_path(rel_path)
+    if err == "forbidden":
+        return JSONResponse({"ok": False, "error": "Forbidden"}, status_code=403)
+    if err == "not_found" or target is None:
+        return JSONResponse({"ok": False, "error": "Artifact not found"}, status_code=404)
+    media_type = _ARTIFACT_MEDIA_TYPES.get(target.suffix.lower())
+    if media_type is None:
+        guessed, _ = mimetypes.guess_type(str(target))
+        media_type = guessed or "application/octet-stream"
+    return FileResponse(target, media_type=media_type)
+
+
+def build_http_app():
+    """Build the FastMCP streamable-http ASGI app with Bearer auth middleware."""
+    return mcp.http_app(
+        transport="streamable-http",
+        middleware=[Middleware(BearerAuthMiddleware)],
+    )
+
+
+def get_world_ids() -> List[str]:
+    """Return in-memory world IDs ordered from least-recently to most-recently used."""
+    with _WORLDS_LOCK:
+        return list(_WORLDS.keys())
 
 
 def _get_world(world_id: Optional[str] = None) -> SparseWorld:
-    wid = world_id or _ACTIVE_WORLD
-    if wid is None or wid not in _WORLDS:
-        raise ValueError(f"World '{wid}' does not exist. Call world_create first.")
-    return _WORLDS[wid]
+    with _WORLDS_LOCK:
+        wid = world_id or _ACTIVE_WORLD
+        if wid is None or wid not in _WORLDS:
+            raise ValueError(f"World '{wid}' does not exist. Call world_create first.")
+        _WORLDS.move_to_end(wid)
+        return _WORLDS[wid]
 
 
 # ---------------------------------------------------------------------
@@ -69,9 +272,19 @@ def world_create(
         target_version=target_version,
         default_biome=default_biome,
     )
-    _WORLDS[name] = w
-    _ACTIVE_WORLD = name
-    return w.summary()
+    evicted: List[str] = []
+    with _WORLDS_LOCK:
+        _WORLDS[name] = w
+        _WORLDS.move_to_end(name)
+        limit = get_max_worlds()
+        while len(_WORLDS) > limit:
+            old_name, _ = _WORLDS.popitem(last=False)
+            evicted.append(old_name)
+        _ACTIVE_WORLD = name
+    summary = w.summary()
+    if evicted:
+        summary["evicted_worlds"] = evicted
+    return summary
 
 
 @mcp.tool()
@@ -221,19 +434,20 @@ def generate_terrain(
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Generate geological eroded macro terrain with tectonic ridges and slope-based strata."""
-    w = _get_world(world_id)
-    w.begin_layer("macro_terrain")
-    td = generate_macro_terrain(
-        w,
-        seed=seed,
-        base_y=base_y,
-        water_level=water_level,
-        ridge_height=ridge_height,
-        erosion_iters=erosion_iters,
-    )
-    written = splat_terrain_to_world(w, td, seed=seed)
-    tx = w.commit_layer()
-    return {"blocks_written": written, "min_h": round(float(td.heights.min()), 1), "max_h": round(float(td.heights.max()), 1), **tx}
+    with _JOB_SEMAPHORE:
+        w = _get_world(world_id)
+        w.begin_layer("macro_terrain")
+        td = generate_macro_terrain(
+            w,
+            seed=seed,
+            base_y=base_y,
+            water_level=water_level,
+            ridge_height=ridge_height,
+            erosion_iters=erosion_iters,
+        )
+        written = splat_terrain_to_world(w, td, seed=seed)
+        tx = w.commit_layer()
+        return {"blocks_written": written, "min_h": round(float(td.heights.min()), 1), "max_h": round(float(td.heights.max()), 1), **tx}
 
 
 @mcp.tool()
@@ -245,7 +459,8 @@ def exec_build_script(
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Execute a sandboxed, transactional Build-DSL Python script against world/terrain/arch/organics/painter."""
-    return _exec_build_script(_get_world(world_id), code, layer_name=layer_name, seed=seed, auto_solve_blockstates=auto_solve)
+    with _JOB_SEMAPHORE:
+        return _exec_build_script(_get_world(world_id), code, layer_name=layer_name, seed=seed, auto_solve_blockstates=auto_solve)
 
 
 @mcp.tool()
@@ -254,8 +469,9 @@ def solve_blockstates(
     world_id: Optional[str] = None,
 ) -> Dict[str, int]:
     """Run Java-parity blockstate solver (stairs canTakeShape, walls, fences, panes, lanterns) and compact palettes."""
-    bb = tuple(bbox) if bbox and len(bbox) == 6 else None
-    return _solve_blockstates(_get_world(world_id), bbox=bb, compact=True)  # type: ignore
+    with _JOB_SEMAPHORE:
+        bb = tuple(bbox) if bbox and len(bbox) == 6 else None
+        return _solve_blockstates(_get_world(world_id), bbox=bb, compact=True)  # type: ignore
 
 
 # ---------------------------------------------------------------------
@@ -269,52 +485,22 @@ def lint_world(
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run unbypassable 3D flood-fill enclosure, high-ground, attachment, marker, cohesion & palette linter."""
-    bb = tuple(focus_bbox) if focus_bbox and len(focus_bbox) == 6 else None
-    return _lint_world(
-        _get_world(world_id),
-        focus_bbox=bb,  # type: ignore
-        enclosure_checks=enclosure_checks,
-        high_ground_checks=high_ground_checks,
-    )
+    with _JOB_SEMAPHORE:
+        bb = tuple(focus_bbox) if focus_bbox and len(focus_bbox) == 6 else None
+        return _lint_world(
+            _get_world(world_id),
+            focus_bbox=bb,  # type: ignore
+            enclosure_checks=enclosure_checks,
+            high_ground_checks=high_ground_checks,
+        )
 
 
-@mcp.tool()
-def render_views(
-    output_dir: str,
-    focus_bbox: Optional[List[int]] = None,
-    pov_markers: Optional[List[str]] = None,
-    yslices: Optional[List[int]] = None,
-    engine: str = "software",
-    world_id: Optional[str] = None,
-) -> Dict[str, Any]:
-    """Render top-down relief, 2×2 NE/NW/SW/SE ortho, player eye-level POV, and solid Y-slice PNGs.
-
-    Set engine='bluemap' to render via real BlueMap v5.31 3D engine + Playwright Chromium.
-    """
-    w = _get_world(world_id)
-    if engine == "bluemap":
-        return render_bluemap(output_dir=output_dir, world_id=world_id)
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    results = {"topdown": render_topdown_relief(w, out / "topdown.png")}
-    if focus_bbox and len(focus_bbox) == 6:
-        bb = tuple(int(x) for x in focus_bbox)
-        results["ortho"] = render_ortho_contact_sheet(w, bb, out / "ortho_sheet.png", title=w.name)  # type: ignore
-        if yslices:
-            results["yslice"] = render_yslice_sheet(w, bb, yslices, out / "yslice_sheet.png", title=w.name)  # type: ignore
-    if pov_markers:
-        results["pov"] = render_player_pov_sheet(w, pov_markers, out / "pov_sheet.png")
-    return results
-
-
-@mcp.tool()
-def render_bluemap(
+def _render_bluemap_impl(
     output_dir: str,
     map_id: str = "world",
     capture_views: Optional[List[Dict[str, Any]]] = None,
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Export active world to .mca with baked lighting, render via real BlueMap v5.31 CLI, and optionally screenshot via Playwright."""
     w = _get_world(world_id)
     out = Path(output_dir)
     world_dir = out / "_mca_world"
@@ -342,6 +528,64 @@ def render_bluemap(
 
 
 @mcp.tool()
+def render_views(
+    output_dir: str,
+    focus_bbox: Optional[List[int]] = None,
+    pov_markers: Optional[List[str]] = None,
+    yslices: Optional[List[int]] = None,
+    engine: str = "software",
+    world_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Render top-down relief, 2×2 NE/NW/SW/SE ortho, player eye-level POV, and solid Y-slice PNGs.
+
+    Set engine='bluemap' to render via real BlueMap v5.31 3D engine + Playwright Chromium.
+    """
+    with _JOB_SEMAPHORE:
+        w = _get_world(world_id)
+        if engine == "bluemap":
+            return _render_bluemap_impl(output_dir=output_dir, world_id=world_id)
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        results: Dict[str, Any] = {"topdown": render_topdown_relief(w, out / "topdown.png")}
+        if focus_bbox and len(focus_bbox) == 6:
+            bb = tuple(int(x) for x in focus_bbox)
+            results["ortho"] = render_ortho_contact_sheet(w, bb, out / "ortho_sheet.png", title=w.name)  # type: ignore
+            if yslices:
+                results["yslice"] = render_yslice_sheet(w, bb, yslices, out / "yslice_sheet.png", title=w.name)  # type: ignore
+        if pov_markers:
+            results["pov"] = render_player_pov_sheet(w, pov_markers, out / "pov_sheet.png")
+        artifact_urls: Dict[str, str] = {}
+        for key, value in list(results.items()):
+            candidate_path = value.get("path") if isinstance(value, dict) else value
+            if isinstance(candidate_path, str):
+                info = _artifact_info_for_path(candidate_path)
+                if info is not None:
+                    artifact_urls[key] = info["artifact_url"]
+                    if isinstance(value, dict):
+                        value.update(info)
+        if artifact_urls:
+            results["artifact_urls"] = artifact_urls
+        return results
+
+
+@mcp.tool()
+def render_bluemap(
+    output_dir: str,
+    map_id: str = "world",
+    capture_views: Optional[List[Dict[str, Any]]] = None,
+    world_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Export active world to .mca with baked lighting, render via real BlueMap v5.31 CLI, and optionally screenshot via Playwright."""
+    with _JOB_SEMAPHORE:
+        return _render_bluemap_impl(
+            output_dir=output_dir,
+            map_id=map_id,
+            capture_views=capture_views,
+            world_id=world_id,
+        )
+
+
+@mcp.tool()
 def critic_prepare_package(
     brief: str,
     output_dir: str,
@@ -350,13 +594,20 @@ def critic_prepare_package(
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Prepare a self-contained zero-context critic package (renders + lint + schema, zero chat history)."""
-    return prepare_critic_package(
-        _get_world(world_id),
-        brief=brief,
-        output_dir=output_dir,
-        focus_regions=focus_regions,
-        pov_markers=pov_markers,
-    )
+    with _JOB_SEMAPHORE:
+        res = prepare_critic_package(
+            _get_world(world_id),
+            brief=brief,
+            output_dir=output_dir,
+            focus_regions=focus_regions,
+            pov_markers=pov_markers,
+        )
+        pkg_path = res.get("package_path")
+        if isinstance(pkg_path, str):
+            info = _artifact_info_for_path(pkg_path)
+            if info is not None:
+                res.update(info)
+        return res
 
 
 @mcp.tool()
@@ -374,18 +625,24 @@ def export_world(
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Export world or bbox to anvil_mca / sponge_v3 / litematic / vanilla_nbt with optional SHA-256 round-trip verify."""
-    w = _get_world(world_id)
-    bb = tuple(int(x) for x in bbox) if bbox and len(bbox) == 6 else None
-    if fmt == "anvil_mca":
-        res = export_anvil_world(w, out_path)
-    elif fmt == "sponge_v3":
-        res = export_sponge_v3(w, out_path, bbox=bb)  # type: ignore
-    elif fmt == "litematic":
-        res = export_litematic(w, out_path, bbox=bb)  # type: ignore
-    elif fmt == "vanilla_nbt":
-        res = export_vanilla_nbt(w, out_path, bbox=bb)  # type: ignore
-    else:
-        raise ValueError(f"Unsupported format: {fmt}")
-    if verify:
-        res["roundtrip_verify"] = verify_export_roundtrip(w, out_path, fmt, bbox=bb)  # type: ignore
-    return res
+    with _JOB_SEMAPHORE:
+        w = _get_world(world_id)
+        bb = tuple(int(x) for x in bbox) if bbox and len(bbox) == 6 else None
+        if fmt == "anvil_mca":
+            res = export_anvil_world(w, out_path)
+        elif fmt == "sponge_v3":
+            res = export_sponge_v3(w, out_path, bbox=bb)  # type: ignore
+        elif fmt == "litematic":
+            res = export_litematic(w, out_path, bbox=bb)  # type: ignore
+        elif fmt == "vanilla_nbt":
+            res = export_vanilla_nbt(w, out_path, bbox=bb)  # type: ignore
+        else:
+            raise ValueError(f"Unsupported format: {fmt}")
+        if verify:
+            res["roundtrip_verify"] = verify_export_roundtrip(w, out_path, fmt, bbox=bb)  # type: ignore
+        exported_path = res.get("path") or out_path
+        if Path(exported_path).is_file():
+            info = _artifact_info_for_path(exported_path)
+            if info is not None:
+                res.update(info)
+        return res
