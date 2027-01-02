@@ -21,7 +21,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from .registry import VERSION_DATA_VERSIONS, canonicalize_blockstate, format_blockstate, parse_blockstate
+from .registry import (
+    VERSION_DATA_VERSIONS,
+    canonicalize_blockstate,
+    downgrade_blockstate_for_version,
+    format_blockstate,
+    parse_blockstate,
+)
 from .sparse_world import AIR, Section16, SparseWorld
 
 # =====================================================================
@@ -402,6 +408,116 @@ def load_sponge_v3(path: str | Path) -> Tuple[Tuple[int, int, int], List[str], D
     for st, idx in pal_dict.items():
         inv_pal[int(idx)] = canonicalize_blockstate(st)
     vals = _varint_decode(blocks["Data"], sx * sy * sz)
+    voxels: Dict[Tuple[int, int, int], str] = {}
+    for ry in range(sy):
+        for rz in range(sz):
+            base = (ry * sz + rz) * sx
+            for rx in range(sx):
+                pid = vals[base + rx]
+                st = inv_pal[pid]
+                if st != AIR:
+                    voxels[(rx, ry, rz)] = st
+    return (sx, sy, sz), inv_pal, voxels
+
+
+# =====================================================================
+# Sponge Schematic v2 (.schem) — Universal FAWE / WorldEdit compatibility
+# =====================================================================
+def export_sponge_v2(
+    world: SparseWorld,
+    out_path: str | Path,
+    bbox: Optional[Tuple[int, int, int, int, int, int]] = None,
+    data_version: Optional[int] = None,
+    block_renames: Optional[Dict[str, str]] = None,
+    target_version: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Export a Sponge Schematic v2 (.schem) readable by all WorldEdit & FAWE builds."""
+    world.compact_palettes()
+    bb = bbox or world.active_bbox()
+    if bb is None:
+        raise ValueError("Cannot export empty world")
+    x0, y0, z0, x1, y1, z1 = bb
+    sx, sy, sz, palette, yzx = _dense_yzx_from_world(world, bb)
+    if data_version is not None:
+        dv = int(data_version)
+    elif target_version is not None:
+        dv = VERSION_DATA_VERSIONS.get(target_version, 4189)
+    else:
+        dv = VERSION_DATA_VERSIONS.get(world.target_version, 4671)
+
+    if target_version is not None or block_renames:
+        new_palette: List[str] = []
+        new_pal_map: Dict[str, int] = {}
+        old_to_new: List[int] = []
+        for st in palette:
+            cur = downgrade_blockstate_for_version(st, target_version) if target_version is not None else st
+            if block_renames:
+                nm, props = parse_blockstate(cur)
+                full = f"minecraft:{nm}"
+                new_full = block_renames.get(full, block_renames.get(nm, full))
+                if props:
+                    prop_s = ",".join(f"{k}={props[k]}" for k in sorted(props))
+                    cur = f"{new_full}[{prop_s}]"
+                else:
+                    cur = new_full
+            new_idx = new_pal_map.get(cur)
+            if new_idx is None:
+                new_idx = len(new_palette)
+                new_palette.append(cur)
+                new_pal_map[cur] = new_idx
+            old_to_new.append(new_idx)
+        if len(new_palette) != len(palette) or old_to_new != list(range(len(palette))):
+            yzx = [old_to_new[pid] for pid in yzx]
+        palette = new_palette
+
+    pal_tag = {st: I(i) for i, st in enumerate(palette)}
+    be_list = []
+    for (bx, by, bz), be in world.block_entities.items():
+        if x0 <= bx <= x1 and y0 <= by <= y1 and z0 <= bz <= z1:
+            d: Dict[str, NbtTag] = {"Pos": IA([bx - x0, by - y0, bz - z0])}
+            for k, v in be.items():
+                if k == "id":
+                    d["Id"] = _python_val_to_nbt(v)
+                elif k not in ("x", "y", "z", "Pos"):
+                    d[k] = _python_val_to_nbt(v)
+            be_list.append(COMP(d))
+
+    schem = COMP({
+        "Version": I(2),
+        "DataVersion": I(dv),
+        "Metadata": COMP({
+            "Name": STR(world.name),
+            "Author": STR("World-MCP v2"),
+            "Date": L(int(time.time() * 1000)),
+            "WEOffsetX": I(0),
+            "WEOffsetY": I(0),
+            "WEOffsetZ": I(0),
+        }),
+        "Width": S(sx),
+        "Height": S(sy),
+        "Length": S(sz),
+        "Offset": IA([0, 0, 0]),
+        "PaletteMax": I(len(palette)),
+        "Palette": COMP(pal_tag),
+        "BlockData": BA(_varint_encode(yzx)),
+        "BlockEntities": LIST(TAG_COMPOUND, be_list),
+    })
+    raw = nbt_dumps("Schematic", schem)
+    p = Path(out_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(gzip.compress(raw))
+    return {"path": str(p), "format": "sponge_v2", "size": [sx, sy, sz], "palette_size": len(palette), "bytes": p.stat().st_size}
+
+
+def load_sponge_v2(path: str | Path) -> Tuple[Tuple[int, int, int], List[str], Dict[Tuple[int, int, int], str]]:
+    _, root = nbt_loads(gzip.decompress(Path(path).read_bytes()))
+    s = root.get("Schematic", root)
+    sx, sy, sz = int(s["Width"]), int(s["Height"]), int(s["Length"])
+    pal_dict: Dict[str, int] = s["Palette"]
+    inv_pal: List[str] = [""] * len(pal_dict)
+    for st, idx in pal_dict.items():
+        inv_pal[int(idx)] = canonicalize_blockstate(st)
+    vals = _varint_decode(s["BlockData"], sx * sy * sz)
     voxels: Dict[Tuple[int, int, int], str] = {}
     for ry in range(sy):
         for rz in range(sz):
@@ -1180,7 +1296,11 @@ def verify_export_roundtrip(
     fmt: str,
     bbox: Optional[Tuple[int, int, int, int, int, int]] = None,
 ) -> Dict[str, Any]:
-    """Verify exact voxel-for-voxel SHA-256 parity and zero dead palette entries."""
+    """Verify exact voxel-for-voxel SHA-256 parity and zero dead palette entries.
+
+    Note: If `block_renames` or version downgrading altered block names during
+    export, this compares directly against `world` (unrenamed states).
+    """
     bb = bbox or world.active_bbox()
     if bb is None:
         return {"ok": True, "format": fmt, "reason": "empty_world"}
@@ -1189,6 +1309,11 @@ def verify_export_roundtrip(
 
     if fmt == "sponge_v3":
         _, pal, voxels = load_sponge_v3(path)
+        used = set(voxels.values()) | {AIR}
+        dead_palette = sum(1 for st in pal if st not in used)
+        actual_hash, actual_count = _hash_voxel_dict(voxels)
+    elif fmt == "sponge_v2":
+        _, pal, voxels = load_sponge_v2(path)
         used = set(voxels.values()) | {AIR}
         dead_palette = sum(1 for st in pal if st not in used)
         actual_hash, actual_count = _hash_voxel_dict(voxels)
@@ -1226,4 +1351,62 @@ def verify_export_roundtrip(
         "expected_non_air": expected_count,
         "actual_non_air": actual_count,
         "dead_palette_entries": dead_palette,
+    }
+
+
+def import_schematic(
+    world: SparseWorld,
+    path: str | Path,
+    origin: Tuple[int, int, int] = (0, 0, 0),
+    yaw_deg: float = 0.0,
+    skip_air: bool = True,
+) -> Dict[str, Any]:
+    """Auto-detect and import a .schem (v2/v3), .litematic, or .nbt schematic into world."""
+    p = Path(path)
+    ext = p.suffix.lower()
+    if ext == ".schem":
+        _, root = nbt_loads(gzip.decompress(p.read_bytes()))
+        schem = root.get("Schematic", root)
+        ver = schem.get("Version")
+        if ver is not None and int(ver) == 3:
+            fmt = "sponge_v3"
+            size, _, voxels = load_sponge_v3(p)
+        else:
+            fmt = "sponge_v2"
+            size, _, voxels = load_sponge_v2(p)
+    elif ext == ".litematic":
+        fmt = "litematic"
+        size, _, voxels = load_litematic(p)
+    elif ext == ".nbt":
+        fmt = "vanilla_nbt"
+        size, _, voxels = load_vanilla_nbt(p)
+    else:
+        raise ValueError(f"Unsupported schematic format for {p.name!r}; expected .schem, .litematic, or .nbt")
+
+    ox, oy, oz = int(origin[0]), int(origin[1]), int(origin[2])
+    yaw = float(yaw_deg)
+    if abs(yaw % 360.0) < 1e-3:
+        count = 0
+        for (rx, ry, rz), st in voxels.items():
+            if skip_air and st == AIR:
+                continue
+            world.set(ox + rx, oy + ry, oz + rz, st)
+            count += 1
+    else:
+        from .architecture import OrientedBuilder
+
+        builder = OrientedBuilder(origin=(ox, oy, oz), yaw_deg=yaw)
+        for (rx, ry, rz), st in voxels.items():
+            if skip_air and st == AIR:
+                continue
+            builder.set(rx, ry, rz, st)
+        count = builder.commit(world, add_foundation_skirt=False)
+
+    return {
+        "path": str(p),
+        "detected_format": fmt,
+        "size": list(size),
+        "voxels_placed": count,
+        "origin": [ox, oy, oz],
+        "yaw_deg": yaw,
     }

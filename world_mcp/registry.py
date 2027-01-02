@@ -242,6 +242,38 @@ def canonicalize_blockstate(state: str) -> str:
     return format_blockstate(name, props, namespace=True)
 
 
+_DOWNGRADE_PRE_4671: Dict[str, str] = {
+    "iron_chain": "chain",
+    "copper_chain": "chain",
+    "copper_lantern": "lantern",
+    "copper_bars": "iron_bars",
+    "copper_torch": "torch",
+}
+
+_DOWNGRADE_PRE_5023: Dict[str, str] = {
+    "poplar_planks": "birch_planks",
+    "poplar_log": "birch_log",
+    "poplar_wood": "birch_wood",
+    "poplar_slab": "birch_slab",
+    "poplar_stairs": "birch_stairs",
+    "red_poplar_leaves": "oak_leaves",
+    "orange_poplar_leaves": "oak_leaves",
+    "yellow_poplar_leaves": "birch_leaves",
+}
+
+
+def downgrade_blockstate_for_version(state: str, target_version: str) -> str:
+    """Remap newer block IDs to older equivalents while preserving compatible properties."""
+    target_dv = VERSION_DATA_VERSIONS.get(target_version, 4189)
+    name, props = parse_blockstate(state)
+    new_name = name
+    if target_dv < 5023 and new_name in _DOWNGRADE_PRE_5023:
+        new_name = _DOWNGRADE_PRE_5023[new_name]
+    if target_dv < 4671 and new_name in _DOWNGRADE_PRE_4671:
+        new_name = _DOWNGRADE_PRE_4671[new_name]
+    return format_blockstate(new_name, props, namespace=True)
+
+
 @dataclass
 class BlockInfo:
     name: str

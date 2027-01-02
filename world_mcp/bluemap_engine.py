@@ -48,10 +48,15 @@ def ensure_bluemap_cli(tools_dir: str | Path = DEFAULT_TOOLS_DIR) -> Path:
 
 
 def _find_java_exe() -> str:
-    # Prefer Java 25 (Corretto) required by BlueMap v5.31
-    corretto = Path(r"C:\Program Files\Amazon Corretto\jdk25.0.3_9\bin\java.exe")
-    if corretto.exists():
-        return str(corretto)
+    # Prefer Java 25 required by BlueMap v5.31 (Corretto or Minecraft's java-runtime-epsilon)
+    candidates = [
+        Path(r"C:\Program Files\Amazon Corretto\jdk25.0.3_9\bin\java.exe"),
+        Path(os.path.expandvars(r"%APPDATA%\.minecraft\runtime\java-runtime-epsilon\windows\java-runtime-epsilon\bin\java.exe")),
+        Path(os.path.expandvars(r"%APPDATA%\.minecraft\runtime\java-runtime-epsilon\windows-x64\java-runtime-epsilon\bin\java.exe")),
+    ]
+    for c in candidates:
+        if c.exists():
+            return str(c)
     found = shutil.which("java")
     if found:
         return found
@@ -100,7 +105,7 @@ def configure_bluemap(
     sky_light: float = 1.0,
     ignore_missing_light_data: bool = False,
     compression: str = "none",
-    hires_default: int = 280,
+    hires_default: int = 1200,
 ) -> Dict[str, Path]:
     """Generate exact BlueMap v5.31 HOCON configuration files for standalone rendering."""
     out = Path(out_dir).resolve()
@@ -148,11 +153,11 @@ start-location: "{map_id}:{sx}:{sy}:{sz}:220:0.45:0.78:0:0:perspective"
 min-zoom-distance: 5
 max-zoom-distance: 4000
 resolution-default: 1
-hires-slider-max: 800
+hires-slider-max: 1600
 hires-slider-default: {int(hires_default)}
 hires-slider-min: 0
 lowres-slider-max: 7000
-lowres-slider-default: 2500
+lowres-slider-default: 600
 lowres-slider-min: 500
 scripts: []
 styles: []
@@ -294,6 +299,74 @@ def _start_static_server(root_dir: Path) -> Tuple[socketserver.ThreadingTCPServe
     return httpd, port
 
 
+def build_default_bluemap_views(
+    bbox: Tuple[int, int, int, int, int, int],
+    spawn_pos: Optional[Tuple[int, int, int]] = None,
+) -> List[Dict[str, Any]]:
+    """Compute 4 perspective views + 1 overhead flat view automatically sized from bbox."""
+    x0, y0, z0, x1, y1, z1 = bbox
+    cx, cz = (x0 + x1) / 2.0, (z0 + z1) / 2.0
+    cy = y0 + (y1 - y0) * 0.40
+    span = max(24.0, float(max(x1 - x0, z1 - z0)))
+    arr_x, arr_y, arr_z = (
+        (float(spawn_pos[0]), float(spawn_pos[1]), float(spawn_pos[2]))
+        if spawn_pos is not None
+        else (cx, float(y0) + 10.0, cz)
+    )
+    return [
+        {
+            "name": "01_hero_ne",
+            "x": round(cx, 2),
+            "y": round(cy, 2),
+            "z": round(cz, 2),
+            "distance": round(span * 1.05, 2),
+            "yaw": 0.78,
+            "pitch": 0.56,
+            "mode": "perspective",
+        },
+        {
+            "name": "02_hero_sw",
+            "x": round(cx, 2),
+            "y": round(cy, 2),
+            "z": round(cz, 2),
+            "distance": round(span * 1.05, 2),
+            "yaw": 3.92,
+            "pitch": 0.56,
+            "mode": "perspective",
+        },
+        {
+            "name": "03_arrival_low",
+            "x": round(arr_x, 2),
+            "y": round(arr_y, 2),
+            "z": round(arr_z, 2),
+            "distance": round(span * 0.48, 2),
+            "yaw": 0.25,
+            "pitch": 0.34,
+            "mode": "perspective",
+        },
+        {
+            "name": "04_closeup_center",
+            "x": round(cx, 2),
+            "y": round(cy + 4.0, 2),
+            "z": round(cz, 2),
+            "distance": round(span * 0.38, 2),
+            "yaw": 2.35,
+            "pitch": 0.48,
+            "mode": "perspective",
+        },
+        {
+            "name": "05_topdown_flat",
+            "x": round(cx, 2),
+            "y": round(cy, 2),
+            "z": round(cz, 2),
+            "distance": round(span * 1.25, 2),
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "mode": "flat",
+        },
+    ]
+
+
 def capture_bluemap_screenshots(
     web_dir: str | Path,
     map_id: str,
@@ -301,7 +374,7 @@ def capture_bluemap_screenshots(
     out_dir: str | Path,
     width: int = 1280,
     height: int = 720,
-    settle_ms: int = 4500,
+    settle_ms: int = 6500,
     hide_ui: bool = True,
 ) -> Dict[str, Any]:
     """Capture real BlueMap WebGL2 3D screenshots via headless Playwright Chromium."""
@@ -357,13 +430,14 @@ def capture_bluemap_screenshots(
                 yaw = float(v.get("yaw", 0.0))
                 pitch = float(v.get("pitch", 0.72))
                 mode = str(v.get("mode", "perspective"))
-                url = f"http://127.0.0.1:{port}/#{map_id}:{x}:{y}:{z}:{dist}:{yaw}:{pitch}:0:0:{mode}"
+                ortho = 1 if mode == "flat" else v.get("ortho", 0)
+                url = f"http://127.0.0.1:{port}/#{map_id}:{x}:{y}:{z}:{dist}:{yaw}:{pitch}:0:{ortho}:{mode}"
 
                 if i == 0:
-                    page.goto(url, wait_until="networkidle", timeout=45000)
+                    page.goto(url, wait_until="domcontentloaded", timeout=60000)
                     # Wait until BlueMap WebGL canvas finishes compiling shaders & renders non-black pixels
                     page.wait_for_timeout(settle_ms)
-                    for _ in range(10):
+                    for _ in range(16):
                         is_black = page.evaluate("""() => {
                           const c = document.querySelector('canvas');
                           if (!c || c.width < 10 || c.height < 10) return true;
@@ -371,13 +445,13 @@ def capture_bluemap_screenshots(
                         }""")
                         if not is_black:
                             break
-                        page.wait_for_timeout(1200)
+                        page.wait_for_timeout(1500)
                 else:
                     page.evaluate(f"window.location.hash = {json.dumps(url.split('#', 1)[1])};")
-                    page.wait_for_timeout(max(3500, int(settle_ms * 0.65)))
+                    page.wait_for_timeout(max(4500, int(settle_ms * 0.75)))
 
                 if hide_ui:
-                    page.add_style_tag(content='button, [class*="zoom"], .map-controls, .side-menu, .control-bar, .zoom-buttons, .map-state-message, .popup-marker { display: none !important; }')
+                    page.add_style_tag(content='#zoom-buttons, button, [class*="zoom"], .map-controls, .side-menu, .control-bar, .svg-button, .simple-button, .map-state-message, .popup-marker { display: none !important; }')
                     page.wait_for_timeout(200)
 
                 out_png = odir / f"{name}.png"

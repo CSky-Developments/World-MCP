@@ -1,6 +1,6 @@
 """Real runnable FastMCP server for World-MCP v2.
 
-Exposes 23 spatial, generative, validation, rendering, zero-context critic,
+Exposes 27 spatial, generative, validation, rendering, zero-context critic,
 and multi-format export tools over stdio or streamable HTTP.
 """
 from __future__ import annotations
@@ -17,8 +17,10 @@ from .blockstate_solver import solve_blockstates as _solve_blockstates
 from .codecs import (
     export_anvil_world,
     export_litematic,
+    export_sponge_v2,
     export_sponge_v3,
     export_vanilla_nbt,
+    import_schematic as _import_schematic,
     verify_export_roundtrip,
 )
 from .critic import prepare_critic_package, record_critic_verdict
@@ -31,7 +33,7 @@ from .renderer import (
     render_yslice_sheet,
 )
 from .sandbox import exec_build_script as _exec_build_script
-from .sparse_world import Marker, SparseWorld
+from .sparse_world import Marker, SparseWorld, Zone
 from .terrain import generate_macro_terrain, splat_terrain_to_world
 
 mcp = FastMCP("world-mcp")
@@ -104,6 +106,12 @@ def world_undo(world_id: Optional[str] = None) -> Dict[str, Any]:
     return _get_world(world_id).undo()
 
 
+@mcp.tool()
+def world_redo(world_id: Optional[str] = None) -> Dict[str, Any]:
+    """Redo the most recently undone layer transaction."""
+    return _get_world(world_id).redo()
+
+
 # ---------------------------------------------------------------------
 # Spatial Memory & Queries
 # ---------------------------------------------------------------------
@@ -173,6 +181,35 @@ def query_blocks(
 ) -> List[Dict[str, Any]]:
     """Query the authoritative MC 26.3 block registry by name, shape, or perceptual Oklab color."""
     return get_registry().query_blocks(query=query, shape=shape, color_hex=color_hex, target_version=target_version, limit=limit)
+
+
+@mcp.tool()
+def build_palette_ramp(
+    start_block: str,
+    end_block: str,
+    steps: int = 5,
+    target_version: str = "26.3",
+) -> List[str]:
+    """Build a perceptual Oklab gradient ramp of blocks between start_block and end_block."""
+    return get_registry().build_oklab_ramp(start_block, end_block, steps=steps, target_version=target_version)
+
+
+@mcp.tool()
+def register_zone(
+    name: str,
+    kind: str,
+    x0: int,
+    y0: int,
+    z0: int,
+    x1: int,
+    y1: int,
+    z1: int,
+    world_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Register a named bounding-box semantic zone in the world scene graph."""
+    w = _get_world(world_id)
+    zone: Zone = w.add_zone(name=name, kind=kind, bbox=(x0, y0, z0, x1, y1, z1))
+    return zone.to_dict()
 
 
 @mcp.tool()
@@ -347,6 +384,8 @@ def critic_prepare_package(
     output_dir: str,
     focus_regions: Optional[List[Dict[str, Any]]] = None,
     pov_markers: Optional[List[str]] = None,
+    use_bluemap: bool = False,
+    bluemap_views: Optional[List[Dict[str, Any]]] = None,
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Prepare a self-contained zero-context critic package (renders + lint + schema, zero chat history)."""
@@ -356,6 +395,8 @@ def critic_prepare_package(
         output_dir=output_dir,
         focus_regions=focus_regions,
         pov_markers=pov_markers,
+        use_bluemap=use_bluemap,
+        bluemap_views=bluemap_views,
     )
 
 
@@ -366,20 +407,46 @@ def critic_record_verdict(verdict: Dict[str, Any], world_id: Optional[str] = Non
 
 
 @mcp.tool()
+def import_schematic(
+    path: str,
+    x: int = 0,
+    y: int = 0,
+    z: int = 0,
+    yaw_deg: float = 0.0,
+    skip_air: bool = True,
+    layer_name: str = "import_schematic",
+    world_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Import a .schem (v2/v3), .litematic, or .nbt schematic into the world inside a transactional layer."""
+    w = _get_world(world_id)
+    w.begin_layer(layer_name)
+    try:
+        res = _import_schematic(w, path, origin=(x, y, z), yaw_deg=yaw_deg, skip_air=skip_air)
+        tx = w.commit_layer()
+        return {**res, **tx}
+    except Exception:
+        w.rollback_layer()
+        raise
+
+
+@mcp.tool()
 def export_world(
     out_path: str,
     fmt: str = "anvil_mca",
     bbox: Optional[List[int]] = None,
     verify: bool = True,
+    target_version: Optional[str] = None,
     world_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Export world or bbox to anvil_mca / sponge_v3 / litematic / vanilla_nbt with optional SHA-256 round-trip verify."""
+    """Export world or bbox to anvil_mca / sponge_v3 / sponge_v2 / litematic / vanilla_nbt with optional SHA-256 round-trip verify."""
     w = _get_world(world_id)
     bb = tuple(int(x) for x in bbox) if bbox and len(bbox) == 6 else None
     if fmt == "anvil_mca":
         res = export_anvil_world(w, out_path)
     elif fmt == "sponge_v3":
         res = export_sponge_v3(w, out_path, bbox=bb)  # type: ignore
+    elif fmt == "sponge_v2":
+        res = export_sponge_v2(w, out_path, bbox=bb, target_version=target_version)  # type: ignore
     elif fmt == "litematic":
         res = export_litematic(w, out_path, bbox=bb)  # type: ignore
     elif fmt == "vanilla_nbt":

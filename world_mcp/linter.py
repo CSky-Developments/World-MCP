@@ -324,6 +324,20 @@ def compute_surface_cohesion(world: SparseWorld, bbox: Tuple[int, int, int, int,
     total_exposed = 0
     shape_counts: Dict[str, int] = {}
 
+    relief_shapes = (
+        "stair",
+        "slab",
+        "wall",
+        "fence",
+        "fence_gate",
+        "pane_or_bars",
+        "trapdoor",
+        "door",
+        "lantern",
+        "chain",
+    )
+    surf_relief = 0
+
     for z in range(z0, z1 + 1, step):
         for x in range(x0, x1 + 1, step):
             y, st = world.find_surface(x, z)
@@ -335,6 +349,8 @@ def compute_surface_cohesion(world: SparseWorld, bbox: Tuple[int, int, int, int,
             shape_counts[sh] = shape_counts.get(sh, 0) + 1
             if sh not in ("full", "air", "liquid"):
                 non_full += 1
+            if sh in relief_shapes:
+                surf_relief += 1
             total_exposed += 1
 
     # Check 4-neighbor autocorrelation and A-B-A checkerboard stripes
@@ -353,22 +369,27 @@ def compute_surface_cohesion(world: SparseWorld, bbox: Tuple[int, int, int, int,
             if down == nm:
                 same_adj += 1
 
-    # Also count non-full relief blocks inside 3D volume (stairs/slabs/walls/fences/trapdoors)
+    # Also count non-full relief blocks inside 3D volume (stairs/slabs/walls/fences/trapdoors/etc.)
     vol_relief = 0
     vol_total = 0
     for _, _, _, st in world.iter_region_voxels(bbox):
         vol_total += 1
         sh = reg.shape_of(st)
-        if sh in ("stair", "slab", "wall", "fence", "fence_gate", "pane_or_bars", "trapdoor", "door", "lantern", "chain"):
+        if sh in relief_shapes:
             vol_relief += 1
 
     cohesion = same_adj / max(1, total_adj)
     checker_ratio = alt_checker / max(1, total_adj)
-    relief_ratio = vol_relief / max(1, vol_total)
+    volumetric_relief_ratio = vol_relief / max(1, vol_total)
+    surface_area_est = max(1, total_exposed * step * step)
+    architectural_relief_ratio = min(1.0, vol_relief / surface_area_est)
     return {
         "surface_cohesion": round(cohesion, 4),
         "checkerboard_ratio": round(checker_ratio, 4),
-        "architectural_relief_ratio": round(relief_ratio, 4),
+        "architectural_relief_ratio": round(architectural_relief_ratio, 4),
+        "volumetric_relief_ratio": round(volumetric_relief_ratio, 4),
+        "relief_voxel_count": vol_relief,
+        "surface_relief_count": surf_relief,
         "non_full_surface_count": non_full,
         "exposed_sampled": total_exposed,
     }
@@ -453,6 +474,21 @@ def lint_world(
                 message=f"Surface checkerboard ratio is {cohesion_metrics['checkerboard_ratio']:.2%} (> 14% threshold).",
                 bbox=list(bb),
                 fix_hint="Replace alternating (x+z)%2 patterns with low-frequency noise blobs.",
+            ))
+        if (
+            cohesion_metrics.get("exposed_sampled", 0) >= 1000
+            and cohesion_metrics.get("architectural_relief_ratio", 1.0) < 0.03
+        ):
+            issues.append(LintIssue(
+                code="LOW_ARCHITECTURAL_RELIEF",
+                severity="P2",
+                message=(
+                    f"Architectural relief ratio is {cohesion_metrics['architectural_relief_ratio']:.2%} "
+                    f"({cohesion_metrics.get('relief_voxel_count', 0)} relief voxels across "
+                    f"{cohesion_metrics.get('exposed_sampled', 0)} sampled exposed columns; < 3% threshold)."
+                ),
+                bbox=list(bb),
+                fix_hint="Add non-full architectural detail (stairs, slabs, walls, fences, trapdoors, lanterns, chains).",
             ))
 
     p0 = sum(1 for i in issues if i.severity == "P0")

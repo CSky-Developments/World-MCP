@@ -8,6 +8,7 @@ Handles:
   - FenceGate (in_wall)
   - Lantern (hanging auto-snap)
   - GrassBlock (snowy)
+  - Leaves (persistent=true)
   - Palette compaction (zero dead entries guaranteed)
 """
 from __future__ import annotations
@@ -160,7 +161,7 @@ def solve_blockstates(
                     continue
                 nm, _ = parse_blockstate(st)
                 sh = reg.shape_of(nm)
-                if sh in solve_shapes or nm == "grass_block":
+                if sh in solve_shapes or nm == "grass_block" or nm.endswith("_leaves"):
                     interesting_lids[lid] = sh
             if not interesting_lids:
                 continue
@@ -241,6 +242,9 @@ def solve_blockstates(
             above = world.get(wx, wy + 1, wz)
             ab_nm, _ = parse_blockstate(above)
             new_props["snowy"] = "true" if ab_nm in ("snow", "snow_block", "powder_snow") else "false"
+        elif nm.endswith("_leaves"):
+            if new_props.get("persistent") != "true":
+                new_props["persistent"] = "true"
 
         new_state = format_blockstate(nm, new_props, namespace=True)
         if new_state != st:

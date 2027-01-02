@@ -53,6 +53,9 @@ def prepare_critic_package(
     enclosure_checks: Optional[List[Dict[str, Any]]] = None,
     high_ground_checks: Optional[List[Dict[str, Any]]] = None,
     reachability_pairs: Optional[List[Tuple[str, str]]] = None,
+    use_bluemap: bool = False,
+    bluemap_views: Optional[List[Dict[str, Any]]] = None,
+    bluemap_map_id: str = "world",
 ) -> Dict[str, Any]:
     """Render all contact sheets, run linter, and emit self-contained zero-context judge JSON."""
     out = Path(output_dir)
@@ -78,6 +81,59 @@ def prepare_critic_package(
         pov_p = out / "99_player_pov_sheet.png"
         pres = render_player_pov_sheet(world, pov_markers, pov_p)
         renders.append({"kind": "player_pov_sheet", "markers": list(pov_markers), **pres})
+
+    bluemap_summary: Optional[Dict[str, Any]] = None
+    bluemap_ok: Optional[bool] = None
+    if use_bluemap:
+        from .bluemap_engine import (
+            build_default_bluemap_views,
+            capture_bluemap_screenshots,
+            render_bluemap_world,
+        )
+        from .codecs import export_anvil_world
+
+        spawn_marker = world.markers.get("Main_Spawn")
+        spawn_pos: Optional[Tuple[int, int, int]] = (
+            tuple(int(v) for v in spawn_marker.pos) if spawn_marker is not None else None  # type: ignore[assignment]
+        )
+        mca_dir = out / "_bluemap_mca"
+        export_anvil_world(world, mca_dir, spawn_pos=spawn_pos, bake_lighting=True)
+        bm_res = render_bluemap_world(
+            world_dir=mca_dir,
+            out_dir=out / "bluemap",
+            map_id=bluemap_map_id,
+            spawn_pos=spawn_pos,
+            markers=[m.to_dict() for m in world.markers.values()],
+            mc_version=world.target_version,
+            force_render=True,
+        )
+        console_errors: List[str] = []
+        bluemap_ok = False
+        if bm_res.get("ok"):
+            views = (
+                list(bluemap_views)
+                if bluemap_views
+                else build_default_bluemap_views(
+                    world.active_bbox() or (0, 0, 0, 64, 64, 64),
+                    spawn_pos=spawn_pos,
+                )
+            )
+            cap_res = capture_bluemap_screenshots(
+                web_dir=bm_res["web_dir"],
+                map_id=bluemap_map_id,
+                views=views,
+                out_dir=out / "bluemap_views",
+            )
+            for entry in cap_res.get("captured", []):
+                renders.append({"kind": "bluemap_3d", **entry})
+            console_errors = list(cap_res.get("console_errors", []))
+            bluemap_ok = bool(cap_res.get("ok", False))
+        bluemap_summary = {
+            "ok": bool(bm_res.get("ok", False)),
+            "elapsed_s": bm_res.get("elapsed_s"),
+            "prbm_tiles": bm_res.get("prbm_tiles", 0),
+            "console_errors": console_errors,
+        }
 
     # Run unbypassable lint across ALL focus regions (no blind spots!)
     lint_report = lint_world(
@@ -122,9 +178,19 @@ def prepare_critic_package(
             "with exact localized bboxes and concrete fix instructions."
         ),
     }
+    if use_bluemap and bluemap_summary is not None:
+        package["bluemap_summary"] = bluemap_summary
     pkg_path = out / "critic_package.json"
     pkg_path.write_text(json.dumps(package, indent=2), encoding="utf-8")
-    return {"package_path": str(pkg_path), "renders": renders, "lint_status": lint_report["status"], "lint_score": lint_report["score"]}
+    result: Dict[str, Any] = {
+        "package_path": str(pkg_path),
+        "renders": renders,
+        "lint_status": lint_report["status"],
+        "lint_score": lint_report["score"],
+    }
+    if use_bluemap:
+        result["bluemap_ok"] = bool(bluemap_ok)
+    return result
 
 
 def record_critic_verdict(world: SparseWorld, verdict: Dict[str, Any]) -> Dict[str, Any]:
