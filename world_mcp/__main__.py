@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-from .server import mcp
+from .server import build_http_app, is_public_mcp, mcp
 
 
 def main() -> None:
@@ -16,7 +16,20 @@ def main() -> None:
     if args.transport == "stdio":
         mcp.run(transport="stdio")
     else:
-        mcp.run(transport="streamable-http", host=args.host, port=args.port)
+        import uvicorn
+
+        from .logging_config import configure_logging
+
+        logger = configure_logging()
+        logger.info(
+            "Starting World-MCP HTTP server on %s:%d (transport=%s, public_mcp=%s)",
+            args.host,
+            args.port,
+            args.transport,
+            is_public_mcp(),
+        )
+        app = build_http_app()
+        uvicorn.run(app, host=args.host, port=args.port, log_config=None, access_log=False)
 
 
 if __name__ == "__main__":

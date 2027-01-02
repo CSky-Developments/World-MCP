@@ -1,0 +1,143 @@
+name: Test, Build and Deploy World-MCP
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package and dependencies
+        run: pip install --upgrade pip && pip install -e .
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  build-and-deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Encode infra manifests for VPS deployment
+        id: encode
+        run: |
+          echo "compose_b64=$(base64 -w0 infra/docker-compose.yml)" >> "$GITHUB_OUTPUT"
+          echo "env_example_b64=$(base64 -w0 infra/.env.example)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          COMPOSE_B64: ${{ steps.encode.outputs.compose_b64 }}
+          ENV_EXAMPLE_B64: ${{ steps.encode.outputs.env_example_b64 }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: COMPOSE_B64,ENV_EXAMPLE_B64
+          script: |
+            set -e
+            SERVICE_DIR=/srv/services/world-mcp
+            INFRA_DIR="$SERVICE_DIR/infra"
+            mkdir -p "$INFRA_DIR/data/exports" "$INFRA_DIR/data/logs"
+
+            # Sync compose stack and .env.example (VPS directory has no .git clone)
+            echo "$COMPOSE_B64" | base64 -d > "$INFRA_DIR/docker-compose.yml"
+            echo "$ENV_EXAMPLE_B64" | base64 -d > "$INFRA_DIR/.env.example"
+
+            cd "$INFRA_DIR"
+
+            if [ ! -f .env ]; then
+              cp .env.example .env
+            fi
+
+            upsert_env() {
+              key="$1"
+              val="$2"
+              if grep -q "^${key}=" .env; then
+                sed -i "s|^${key}=.*|${key}=${val}|" .env
+              else
+                echo "${key}=${val}" >> .env
+              fi
+            }
+
+            ensure_env_default() {
+              key="$1"
+              val="$2"
+              if ! grep -q "^${key}=" .env; then
+                echo "${key}=${val}" >> .env
+              fi
+            }
+
+            # Preserve existing runtime UID/GID and bearer token; set defaults only if absent
+            HOST_UID="$(id -u)"
+            HOST_GID="$(id -g)"
+            ensure_env_default "PUID" "$HOST_UID"
+            ensure_env_default "PGID" "$HOST_GID"
+            ensure_env_default "WORLD_MCP_EXPORTS_DIR" "/app/data/exports"
+            ensure_env_default "WORLD_MCP_MAX_WORLDS" "3"
+            ensure_env_default "WORLD_MCP_MAX_CONCURRENT_JOBS" "1"
+
+            # Apply public endpoint & logging configuration without touching secrets
+            upsert_env "VIRTUAL_HOST" "mcp.csky.dev"
+            upsert_env "VIRTUAL_PATH" "/build"
+            upsert_env "LETSENCRYPT_HOST" "mcp.csky.dev"
+            upsert_env "LETSENCRYPT_EMAIL" "admin@csky.dev"
+            upsert_env "WORLD_MCP_PUBLIC_MCP" "true"
+            upsert_env "WORLD_MCP_PUBLIC_BASE_URL" "https://mcp.csky.dev/build"
+            upsert_env "WORLD_MCP_LOG_DIR" "/app/logs"
+
+            docker compose pull
+            docker compose up -d --remove-orphans

@@ -1,1 +1,0 @@
-"""SMP build generators package."""
